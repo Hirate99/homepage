@@ -81,7 +81,8 @@
     "showMore": "再显示 {count} 项",
     "noResults": "没有匹配的地点。",
     "exploreSelection": "进入此地点",
-    "openStory": "打开这组作品"
+    "openStory": "打开这组作品",
+    "browserHint": "拖动地球旋转，点击标记或列表项进入地点。"
   },
   "NotFound": {
     "eyebrow": "404 / 信号丢失",

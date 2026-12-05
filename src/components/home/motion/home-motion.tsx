@@ -56,6 +56,22 @@ interface HomeMotionContextValue {
 
 const HomeMotionContext = createContext<HomeMotionContextValue | null>(null);
 
+/**
+ * Returns `active` while `progress` is below `settleAt` and `settled` after.
+ * Used to drop compositor hints, filters and clip paths once an animation has
+ * finished, so idle frames don't keep paying for extra layers and masks.
+ */
+function useSettledStyle<T extends string>(
+  progress: MotionValue<number>,
+  settleAt: number,
+  active: T,
+  settled: T | 'auto' | 'none',
+) {
+  return useTransform(progress, (value) =>
+    value < settleAt ? active : settled,
+  );
+}
+
 export function useHomeStoryMotion() {
   const context = useContext(HomeMotionContext);
   if (!context) {
@@ -218,10 +234,18 @@ export function ScrollDepthSection({
     [0, 0.2, 0.58, 1],
     [5, 2, -0.35, 0],
   );
-  const entryFilter = useTransform(
+  // No filter here: blurring the full-viewport WebGL canvas every frame is far
+  // more expensive than the subtle depth it adds.
+  const entryWillChange = useSettledStyle(
     entryProgress,
-    [0, 0.2, 0.56, 1],
-    ['blur(3px)', 'blur(1px)', 'blur(0px)', 'blur(0px)'],
+    1,
+    'transform',
+    'auto',
+  );
+  // The rounded clip only matters while the atlas card is still unfolding;
+  // drop the mask once it is fully revealed so the globe renders unclipped.
+  const atlasClipPath = useTransform(() =>
+    progress.get() >= 0.995 ? 'none' : clipPath.get(),
   );
 
   const scrollStyle = reduceMotion
@@ -234,7 +258,7 @@ export function ScrollDepthSection({
         opacity,
         transformOrigin: variant === 'hero' ? '50% 100%' : '50% 0%',
         willChange: 'transform, opacity',
-        ...(variant === 'atlas' ? { clipPath } : {}),
+        ...(variant === 'atlas' ? { clipPath: atlasClipPath } : {}),
       };
 
   return (
@@ -258,11 +282,10 @@ export function ScrollDepthSection({
           reduceMotion || variant !== 'hero'
             ? undefined
             : {
-                filter: entryFilter,
                 rotateX: entryRotateX,
                 scale: entryScale,
                 transformOrigin: '50% 42%',
-                willChange: 'filter, opacity, transform',
+                willChange: entryWillChange,
                 z: entryZ,
               }
         }
@@ -397,17 +420,29 @@ export function DepthEntrance({
       HOME_ENTRY_REVEALS[reveal][1],
     ],
   );
+  const settledFilter = useTransform(() =>
+    entryProgress.get() >= entranceStops[2] ? 'none' : filter.get(),
+  );
+  const settledClipPath = useTransform(() =>
+    entryProgress.get() >= end ? 'none' : clipPath.get(),
+  );
+  const willChange = useSettledStyle(
+    entryProgress,
+    end,
+    'clip-path, filter, opacity, transform',
+    'auto',
+  );
   const entranceStyle: MotionStyle | undefined = reduceMotion
     ? style
     : {
         ...style,
-        clipPath,
-        filter,
+        clipPath: settledClipPath,
+        filter: settledFilter,
         opacity,
         rotateX,
         scale,
         transformStyle: 'preserve-3d',
-        willChange: 'clip-path, filter, opacity, transform',
+        willChange,
         y,
         z,
       };

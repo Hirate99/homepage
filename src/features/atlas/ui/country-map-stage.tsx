@@ -8,8 +8,9 @@ import type {
   Map as MapLibreMap,
   Marker as MapLibreMarker,
 } from 'maplibre-gl';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
+import { localizeCountryName } from '@/lib/country-names';
 import { cn } from '@/lib/utils';
 
 import {
@@ -395,6 +396,7 @@ export function CountryMapStage({
   reduceMotion,
 }: CountryMapStageProps) {
   const t = useTranslations('Atlas');
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const syncLocationLabelRef = useRef<(() => void) | null>(null);
@@ -1170,7 +1172,9 @@ export function CountryMapStage({
       data-level={level}
       className="relative h-full w-full overflow-hidden bg-[var(--atlas-panel-strong)]"
       role="group"
-      aria-label={t('interactiveCountryMap', { country: country.label })}
+      aria-label={t('interactiveCountryMap', {
+        country: localizeCountryName(country.label, locale),
+      })}
     >
       <div
         ref={containerRef}
@@ -1201,7 +1205,9 @@ export function CountryMapStage({
         aria-label={
           isLoaded
             ? undefined
-            : t('loadingCountryMap', { country: country.label })
+            : t('loadingCountryMap', {
+                country: localizeCountryName(country.label, locale),
+              })
         }
       >
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--atlas-rule)] border-t-[var(--atlas-accent)] motion-reduce:animate-none" />

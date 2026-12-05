@@ -5,27 +5,31 @@ import { type ComponentType, useEffect, useState } from 'react';
 import type { CityPost } from '@/features/collections/model/city-post';
 import { useSongStore } from '@/providers/song-store-provider';
 
-import { AtlasShell } from './atlas/atlas-shell';
-import { loadGlobeComponent } from './atlas/globe-runtime';
+import { AtlasShell } from '@/features/atlas/ui/atlas-shell';
+import { loadGlobeComponent } from '@/features/atlas/ui/globe-runtime';
 import {
   ATLAS_TEXTURES,
   getAtlasSurfaceTexture,
   getAtlasTheme,
-} from './atlas/theme';
+} from '@/features/atlas/ui/theme';
 import type { SongDefinition } from './songs';
 
 interface GlobeAtlasSectionProps {
   posts: CityPost[];
 }
 
-let atlasModulePromise: Promise<typeof import('./globe-atlas')> | null = null;
+let atlasModulePromise: Promise<
+  typeof import('@/features/atlas/ui/globe-atlas')
+> | null = null;
 const texturePreloadPromises = new Map<string, Promise<void>>();
 
 function loadAtlasModule() {
-  atlasModulePromise ??= import('./globe-atlas').catch((error: unknown) => {
-    atlasModulePromise = null;
-    throw error;
-  });
+  atlasModulePromise ??= import('@/features/atlas/ui/globe-atlas').catch(
+    (error: unknown) => {
+      atlasModulePromise = null;
+      throw error;
+    },
+  );
   return atlasModulePromise;
 }
 
@@ -70,15 +74,77 @@ async function prepareAtlas(song: SongDefinition) {
   return module;
 }
 
+/**
+ * Resolves once the atlas is close to the viewport, or once the browser has
+ * finished loading the page and gone idle — whichever comes first. This keeps
+ * the globe bundle and textures from competing with the hero on first paint
+ * while still warming them up before the visitor scrolls down.
+ */
+function useShouldPrepareAtlas() {
+  const [shouldPrepare, setShouldPrepare] = useState(false);
+
+  useEffect(() => {
+    if (shouldPrepare) {
+      return;
+    }
+
+    const prepare = () => setShouldPrepare(true);
+    const target = document.getElementById('atlas');
+    const observer =
+      target && 'IntersectionObserver' in window
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (entry?.isIntersecting) {
+                prepare();
+              }
+            },
+            { rootMargin: '0px 0px 100% 0px' },
+          )
+        : null;
+    if (observer && target) {
+      observer.observe(target);
+    }
+
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+    const scheduleIdle = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(prepare, { timeout: 4_000 });
+      } else {
+        timeoutId = window.setTimeout(prepare, 2_500);
+      }
+    };
+    if (document.readyState === 'complete') {
+      scheduleIdle();
+    } else {
+      window.addEventListener('load', scheduleIdle, { once: true });
+    }
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('load', scheduleIdle);
+      if (idleId !== null) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [shouldPrepare]);
+
+  return shouldPrepare;
+}
+
 export function GlobeAtlasSection({ posts }: GlobeAtlasSectionProps) {
   const song = useSongStore((state) => state.song);
+  const shouldPrepare = useShouldPrepareAtlas();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [AtlasComponent, setAtlasComponent] =
     useState<ComponentType<GlobeAtlasSectionProps> | null>(null);
 
   useEffect(() => {
-    if (AtlasComponent) {
+    if (AtlasComponent || !shouldPrepare) {
       return;
     }
 
@@ -100,7 +166,7 @@ export function GlobeAtlasSection({ posts }: GlobeAtlasSectionProps) {
     return () => {
       cancelled = true;
     };
-  }, [AtlasComponent, attempt, song]);
+  }, [AtlasComponent, attempt, shouldPrepare, song]);
 
   if (AtlasComponent) {
     return <AtlasComponent posts={posts} />;

@@ -56,19 +56,22 @@ export function useLyricsSceneRuntime({
     let cleanup = () => {};
 
     const initialize = async () => {
-      await Promise.race([
-        document.fonts.ready,
-        new Promise((resolve) => window.setTimeout(resolve, 240)),
-      ]);
-      if (disposed || !containerRef.current) {
-        return;
-      }
-
       const fontFamily = fontProbeRef.current
         ? window.getComputedStyle(fontProbeRef.current).fontFamily
         : 'serif';
       const lyricCues = getLyricCues(song);
-      const theme = await loadSongSceneTheme(song.theme);
+      // CJK webfonts are split into unicode-range slices; canvas text only
+      // renders correctly once the slices covering every lyric glyph exist.
+      const lyricText = lyricCues.map((cue) => cue.text).join('');
+      const [theme] = await Promise.all([
+        loadSongSceneTheme(song.theme),
+        Promise.race([
+          document.fonts
+            .load(`600 86px ${fontFamily}`, lyricText)
+            .catch(() => undefined),
+          new Promise((resolve) => window.setTimeout(resolve, 1_000)),
+        ]),
+      ]);
       if (disposed || !containerRef.current) {
         return;
       }
@@ -90,9 +93,16 @@ export function useLyricsSceneRuntime({
       const renderer = new WebGLRenderer({
         antialias: true,
         alpha: false,
-        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      const MIN_PIXEL_RATIO = 1;
+      let pixelRatio = Math.min(window.devicePixelRatio, 2);
+      renderer.setPixelRatio(pixelRatio);
+      // Adaptive resolution: sample frame times and step the pixel ratio down
+      // (never back up) when the device cannot hold ~45fps.
+      let frameSampleStartedAt = 0;
+      let frameSampleCount = 0;
+      let lastFrameTime = 0;
       renderer.domElement.dataset.lyricsCanvas = 'true';
       renderer.domElement.dataset.songId = song.id;
       renderer.domElement.dataset.sceneInteraction =
@@ -343,8 +353,9 @@ export function useLyricsSceneRuntime({
           const usesWorldSurface =
             desktopLayout.surface === 'ground' &&
             Boolean(environment.lyricSurface);
-          const isVisible =
-            !isCompact || Boolean(mobilePosition) || usesWorldSurface;
+          // On compact screens only show the song's curated mobile selection;
+          // letting every ground lyric through stacks 20+ lines on a phone.
+          const isVisible = !isCompact || Boolean(mobilePosition);
 
           mesh.visible = isVisible;
           lyricEchoes[index].forEach((echo) => {
@@ -526,8 +537,40 @@ export function useLyricsSceneRuntime({
         '(prefers-reduced-motion: reduce)',
       );
 
+      const adaptPixelRatio = (time: number) => {
+        const previousFrameTime = lastFrameTime;
+        lastFrameTime = time;
+        // Ignore the entrance (shader compile, texture upload) and resumes
+        // after the loop was paused.
+        if (
+          pixelRatio <= MIN_PIXEL_RATIO ||
+          time - entranceStartedAt < 1_500 ||
+          time - previousFrameTime > 250
+        ) {
+          frameSampleStartedAt = time;
+          frameSampleCount = 0;
+          return;
+        }
+
+        frameSampleCount += 1;
+        if (frameSampleCount < 90) {
+          return;
+        }
+
+        const averageFrameTime =
+          (time - frameSampleStartedAt) / frameSampleCount;
+        frameSampleStartedAt = time;
+        frameSampleCount = 0;
+        if (averageFrameTime > 22) {
+          pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
+          renderer.setPixelRatio(pixelRatio);
+          resize();
+        }
+      };
+
       const animate = (time: number) => {
         frameId = 0;
+        adaptPixelRatio(time);
         const reducedMotion = prefersReducedMotion.matches;
         const story = getHomeStoryFrame(
           reducedMotion ? 0 : storyProgress.get(),

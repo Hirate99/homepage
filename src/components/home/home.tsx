@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 
+import { AtlasShell } from '@/features/atlas/ui/atlas-shell';
 import { getCityPosts } from '@/features/collections/server/get-city-posts';
 import { SongStoreProvider } from '@/providers/song-store-provider';
 
-import { AtlasShell } from './atlas/atlas-shell';
 import { GlobeAtlasSection } from './globe-atlas-section';
 import { HomeShell } from './home-shell';
 import { IntroHero } from './intro-hero';

@@ -81,7 +81,8 @@
     "showMore": "さらに{count}件表示",
     "noResults": "一致する場所はありません。",
     "exploreSelection": "この場所を見る",
-    "openStory": "この作品を開く"
+    "openStory": "この作品を開く",
+    "browserHint": "地球をドラッグして回し、マーカーかリストから場所をひらく。"
   },
   "NotFound": {
     "eyebrow": "404 / 信号ロスト",

@@ -69,7 +69,7 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
           >
             {t('title')}
           </h2>
-          <p className="pb-0.5 text-right text-[10px] font-semibold uppercase tabular-nums leading-5 tracking-[0.16em] text-[var(--atlas-muted)] sm:pb-1 sm:text-xs sm:tracking-[0.18em]">
+          <p className="pb-0.5 text-right text-[11px] font-semibold uppercase tabular-nums leading-5 tracking-[0.16em] text-[var(--atlas-muted)] sm:pb-1 sm:text-xs sm:tracking-[0.18em]">
             {hasSummary ? (
               <>
                 {String(summary.countryCount).padStart(2, '0')}{' '}
@@ -134,7 +134,7 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
               </div>
             ) : (
               <p
-                className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--atlas-muted)]"
+                className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--atlas-muted)]"
                 role="status"
                 aria-live="polite"
               >

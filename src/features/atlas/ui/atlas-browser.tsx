@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ArrowUpRight, LocateFixed, Search } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
+import { clipCDNImage, cn } from '@/lib/utils';
 
 export interface AtlasBrowserItem {
   id: string;
@@ -25,6 +25,7 @@ interface AtlasBrowserProps {
   searchPlaceholder: string;
   resultLabel: (count: number) => string;
   emptyLabel: string;
+  hint?: string;
 }
 
 export function AtlasBrowser({
@@ -35,6 +36,7 @@ export function AtlasBrowser({
   searchPlaceholder,
   resultLabel,
   emptyLabel,
+  hint,
 }: AtlasBrowserProps) {
   const [query, setQuery] = useState('');
   const activeItemRef = useRef<HTMLLIElement>(null);
@@ -95,7 +97,7 @@ export function AtlasBrowser({
             {title}
           </h3>
           <p
-            className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--atlas-muted)]"
+            className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--atlas-muted)]"
             aria-live="polite"
           >
             {resultLabel(filteredItems.length)}
@@ -126,7 +128,7 @@ export function AtlasBrowser({
       {filteredItems.length > 0 ? (
         <ul
           ref={listRef}
-          className="min-h-0 flex-1 touch-pan-y divide-y divide-[var(--atlas-rule)] overflow-y-auto overscroll-contain [scrollbar-color:var(--atlas-rule)_transparent] [scrollbar-width:thin] lg:block lg:space-y-px lg:divide-y-0"
+          className="min-h-0 flex-1 touch-pan-y divide-y divide-[var(--atlas-rule)] overflow-y-auto [scrollbar-color:var(--atlas-rule)_transparent] [scrollbar-width:thin] lg:block lg:space-y-px lg:divide-y-0 lg:overscroll-contain"
         >
           {filteredItems.map((item, index) => (
             <li
@@ -153,13 +155,17 @@ export function AtlasBrowser({
                   <span className="relative block h-[92px] overflow-hidden bg-[var(--atlas-panel-strong)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.image}
+                      src={clipCDNImage(item.image, {
+                        width: 264,
+                        quality: 72,
+                      })}
                       alt=""
                       width={264}
                       height={184}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transition-none"
                       loading={index < 6 ? 'eager' : 'lazy'}
                       decoding="async"
+                      referrerPolicy="no-referrer"
                     />
                     <span
                       aria-hidden="true"
@@ -176,7 +182,7 @@ export function AtlasBrowser({
                     <span className="block truncate text-[15px] font-semibold leading-tight text-[var(--atlas-ink)]">
                       {item.title}
                     </span>
-                    <span className="mt-1.5 block truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--atlas-muted)] lg:text-[10px]">
+                    <span className="mt-1.5 block truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--atlas-muted)]">
                       {item.meta}
                     </span>
                   </span>
@@ -209,6 +215,12 @@ export function AtlasBrowser({
       ) : (
         <p className="grid min-h-48 flex-1 place-items-center px-6 text-center text-sm text-[var(--atlas-muted)]">
           {emptyLabel}
+        </p>
+      )}
+
+      {hint && (
+        <p className="hidden shrink-0 border-t border-[var(--atlas-rule)] px-6 py-4 text-xs leading-5 text-[var(--atlas-muted)] lg:block">
+          {hint}
         </p>
       )}
     </aside>

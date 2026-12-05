@@ -26,6 +26,9 @@ export function clipCDNImage(
     quality: 75,
   },
 ) {
-  const name = url.split(R2_ZONE).pop();
+  if (!url.startsWith(R2_ZONE)) {
+    return url;
+  }
+  const name = url.slice(R2_ZONE.length);
   return `${R2_ZONE}/cdn-cgi/image/width=${width},quality=${quality}${name}`;
 }

@@ -136,7 +136,7 @@ function LanguageOption({
         </span>
         <span>{label}</span>
         <span
-          className="ml-auto text-[0.65rem] font-semibold uppercase opacity-60"
+          className="ml-auto text-[0.7rem] font-semibold uppercase opacity-75"
           aria-hidden="true"
         >
           {shortLabel}

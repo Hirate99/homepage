@@ -4,7 +4,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { CardRect } from '@/components/home/images';
 import type { CityPost } from '@/features/collections/model/city-post';
@@ -22,6 +22,7 @@ import {
   type MarkerNode,
   type ZoomTier,
 } from '@/features/atlas/model/atlas';
+import { localizeCountryName } from '@/lib/country-names';
 import { cn } from '@/lib/utils';
 import { useSongStore } from '@/providers/song-store-provider';
 
@@ -76,6 +77,8 @@ function getDefaultOriginRect(): CardRect {
 
 export function GlobeAtlas({ posts }: GlobeAtlasProps) {
   const t = useTranslations('Atlas');
+  const locale = useLocale();
+  const countryName = (label: string) => localizeCountryName(label, locale);
   const song = useSongStore((state) => state.song);
   const shouldReduceMotion = Boolean(useReducedMotion());
   const atlasTheme = useMemo(() => getAtlasTheme(song), [song]);
@@ -94,6 +97,16 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
   const countryNodes = useMemo(
     () => buildCountryNodes(locationNodes),
     [locationNodes],
+  );
+  // `label` stays the stored English name (used for matching); this copy is
+  // only for what the globe shows.
+  const globeCountryNodes = useMemo(
+    () =>
+      countryNodes.map((node) => ({
+        ...node,
+        label: localizeCountryName(node.label, locale),
+      })),
+    [countryNodes, locale],
   );
   const resetCountry = useMemo(
     () =>
@@ -565,7 +578,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
           id: country.id,
           active: country.id === selectedCountry.id,
           image: country.cover,
-          title: country.label,
+          title: countryName(country.label),
           meta: t('dockMeta', {
             placeCount: country.count,
             postCount: country.postCount,
@@ -605,13 +618,17 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
     displayZoomTier === 'world'
       ? t('browseCountries')
       : displayZoomTier === 'region'
-        ? t('browseCountryPlaces', { country: selectedCountry.label })
+        ? t('browseCountryPlaces', {
+            country: countryName(selectedCountry.label),
+          })
         : t('browsePlacePosts', { place: selectedLocation.label });
   const browserSearchPlaceholder =
     displayZoomTier === 'world'
       ? t('searchCountries')
       : displayZoomTier === 'region'
-        ? t('searchCountryPlaces', { country: selectedCountry.label })
+        ? t('searchCountryPlaces', {
+            country: countryName(selectedCountry.label),
+          })
         : t('searchPlacePosts', { place: selectedLocation.label });
   const showWorldLayer = displayZoomTier === 'world' || isLevelTransitioning;
   const showCountryLayer = displayZoomTier !== 'world' || isLevelTransitioning;
@@ -635,7 +652,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
               {t('title')}
             </h2>
             <p
-              className="pb-0.5 text-right text-[10px] font-semibold uppercase tabular-nums leading-5 tracking-[0.16em] text-[var(--atlas-muted)] sm:pb-1 sm:text-xs sm:tracking-[0.18em]"
+              className="pb-0.5 text-right text-[11px] font-semibold uppercase tabular-nums leading-5 tracking-[0.16em] text-[var(--atlas-muted)] sm:pb-1 sm:text-xs sm:tracking-[0.18em]"
               aria-label={t('summary', {
                 countryCount: countryNodes.length,
                 placeCount: locationNodes.length,
@@ -710,7 +727,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
                     )}
                   >
                     <GlobeStage
-                      nodes={countryNodes}
+                      nodes={globeCountryNodes}
                       cameraTarget={cameraTarget}
                       cameraFocusKey={cameraFocusKey}
                       autoRotateEnabled={
@@ -837,7 +854,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
                               aria-current="page"
                               className="block truncate rounded-md bg-[var(--atlas-card-active)] px-2 py-2 shadow-[inset_0_0_0_1px_var(--atlas-rule)] sm:px-3"
                             >
-                              {selectedCountry.label}
+                              {countryName(selectedCountry.label)}
                             </span>
                           ) : (
                             <button
@@ -845,7 +862,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
                               className="block min-h-11 truncate rounded-lg px-2 py-2 text-[var(--atlas-ink)] outline-none transition-colors hover:bg-[var(--atlas-card-active)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--atlas-accent)] sm:px-3"
                               onClick={() => navigateToAtlasLevel('region')}
                             >
-                              {selectedCountry.label}
+                              {countryName(selectedCountry.label)}
                             </button>
                           )}
                         </li>
@@ -931,7 +948,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
                 <span className="sr-only" role="status">
                   {transitionDirection === 'enter'
                     ? t('enteringCountry', {
-                        country: selectedCountry.label,
+                        country: countryName(selectedCountry.label),
                       })
                     : t('returningToWorld')}
                 </span>
@@ -946,6 +963,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
               searchPlaceholder={browserSearchPlaceholder}
               resultLabel={(count) => t('resultCount', { count })}
               emptyLabel={t('noResults')}
+              hint={t('browserHint')}
             />
           </div>
         </div>

@@ -47,7 +47,7 @@ export function createCaliforniaGhost(kit: SceneKit) {
     },
     randomizeWaypoints: true,
     segmentDuration: 9_000,
-    textureUrl: '/images/lyrics/aemeath-pixel-sprite.png',
+    textureUrl: '/images/lyrics/aemeath-pixel-sprite.webp',
     waypoints: [
       {
         flightGroup: 'left-sky',

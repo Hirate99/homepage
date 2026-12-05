@@ -52,11 +52,11 @@ export function IntroHero({ intro }: { intro: string }) {
             >
               <Link
                 href="#top"
-                className="text-sm font-bold uppercase text-[var(--hero-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hero-accent)]"
+                className="text-sm font-bold uppercase text-[var(--hero-ink)] transition-colors hover:text-[var(--hero-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hero-accent)]"
               >
                 HN / 2026
               </Link>
-              <p className="ml-8 hidden text-xs uppercase text-[var(--hero-ink)] opacity-55 md:block">
+              <p className="ml-8 hidden text-xs uppercase tracking-[0.08em] text-[var(--hero-ink)] opacity-75 md:block">
                 Los Angeles · 34.05° N
               </p>
               <TooltipProvider delayDuration={150}>
@@ -161,7 +161,7 @@ export function IntroHero({ intro }: { intro: string }) {
               reveal="left"
             >
               <span>{song.title}</span>
-              <span className="font-sans text-[0.62rem] font-medium uppercase opacity-65 sm:mt-3">
+              <span className="font-sans text-[0.7rem] font-medium uppercase opacity-80 sm:mt-3">
                 {song.artist}
               </span>
             </DepthEntrance>

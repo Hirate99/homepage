@@ -81,7 +81,8 @@
     "showMore": "Show {count} more",
     "noResults": "No matching places.",
     "exploreSelection": "Explore this place",
-    "openStory": "Open this story"
+    "openStory": "Open this story",
+    "browserHint": "Drag to spin the globe, then pick a marker or a row to dive in."
   },
   "NotFound": {
     "eyebrow": "404 / Lost signal",

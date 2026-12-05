@@ -85,19 +85,18 @@ function applyInitialGlobeView({
   return true;
 }
 
-function getMarkerButtonStyle(position: {
-  x: number;
-  y: number;
-  visible: boolean;
-}): CSSProperties {
+function getMarkerButtonStyle(visible: boolean): CSSProperties {
+  // Markers are positioned through the standalone `translate` property so the
+  // per-frame projection update stays on the compositor (no layout), while
+  // `transform` keeps the centering + scale with its own transition.
   return {
     position: 'absolute',
-    left: `${position.x * 100}%`,
-    top: `${position.y * 100}%`,
+    left: 0,
+    top: 0,
     width: '2.75rem',
     height: '2.75rem',
-    opacity: position.visible ? 1 : 0,
-    transform: `translate(-50%, -50%) scale(${position.visible ? 1 : 0.85})`,
+    opacity: visible ? 1 : 0,
+    transform: `translate(-50%, -50%) scale(${visible ? 1 : 0.85})`,
     transition: 'opacity 220ms ease, transform 220ms ease',
   };
 }
@@ -476,8 +475,7 @@ export function GlobeStage({
             ? 1100
             : Math.round(position.y * 100);
 
-        button.style.left = `${position.x * 100}%`;
-        button.style.top = `${position.y * 100}%`;
+        button.style.translate = `${position.x * width}px ${position.y * height}px`;
         button.style.opacity = position.visible ? '1' : '0';
         button.style.transform = `translate(-50%, -50%) scale(${position.visible ? 1 : 0.85})`;
         button.style.pointerEvents = position.visible ? 'auto' : 'none';
@@ -922,11 +920,7 @@ export function GlobeStage({
               data-node-id={node.id}
               data-state={isActive ? 'active' : 'idle'}
               style={{
-                ...getMarkerButtonStyle({
-                  x: 0.5,
-                  y: 0.5,
-                  visible: false,
-                }),
+                ...getMarkerButtonStyle(false),
                 pointerEvents: 'none',
               }}
               onPointerDown={(event) => {

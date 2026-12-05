@@ -90,7 +90,7 @@ export const RainSong: SongDefinition = {
     {
       cueId: 'life',
       x: 0.35,
-      y: 2.7,
+      y: 2.35,
       z: -0.75,
       rotation: -0.02,
     },

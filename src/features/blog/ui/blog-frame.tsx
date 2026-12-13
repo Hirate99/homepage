@@ -116,7 +116,7 @@ export function BlogFrame({
         {children}
       </main>
       <MemoCommit token={song.id} />
-      <MemoWarmHome song={song.id} home={home} />
+      <MemoWarmHome song={song.id} />
     </div>
   );
 }

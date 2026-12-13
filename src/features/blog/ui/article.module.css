@@ -36,11 +36,34 @@
   text-wrap: balance;
 }
 
+/* Opening with a section (no lead paragraph): the rule above it would
+   double the one closing the header. */
+.prose > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .prose h2 > span {
   font-size: 0.88em;
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--link);
   letter-spacing: -0.035em;
+}
+
+.prose :is(h3, h4) {
+  margin: 1.9em 0 0.55em;
+  font:
+    600 1.16em / 1.45 Georgia,
+    'Songti SC',
+    SimSun,
+    serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.prose h2 + :is(h3, h4) {
+  margin-top: 0.6em;
 }
 
 .prose :is(ul, ol) {

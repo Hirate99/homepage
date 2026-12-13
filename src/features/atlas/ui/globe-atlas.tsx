@@ -640,7 +640,7 @@ export function GlobeAtlas({ posts }: GlobeAtlasProps) {
         data-song={song.id}
         data-theme={song.theme}
         style={atlasTheme.cssVariables}
-        className="relative h-full min-h-0 w-full scroll-mt-0 overflow-hidden bg-[var(--atlas-bg)] pb-3 pt-3 text-[var(--atlas-ink)] transition-colors duration-700 sm:px-8 sm:pb-5 sm:pt-5 lg:h-auto lg:min-h-screen lg:overflow-x-hidden lg:px-12 lg:pb-24 lg:pt-16"
+        className="relative h-full min-h-0 w-full scroll-mt-0 overflow-hidden bg-[var(--atlas-bg)] pb-3 pt-3 text-[var(--atlas-ink)] transition-colors duration-700 sm:px-8 sm:pb-5 sm:pt-5 lg:h-auto lg:min-h-screen lg:overflow-x-hidden lg:px-12 lg:pb-16 lg:pt-16"
         aria-labelledby="atlas-title"
       >
         <div className="relative mx-auto flex h-full min-h-0 w-full max-w-[1280px] flex-col lg:block lg:h-auto">

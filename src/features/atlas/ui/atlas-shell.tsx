@@ -57,11 +57,11 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
       data-song={song.id}
       data-theme={song.theme}
       style={theme.cssVariables}
-      className="relative h-full min-h-0 w-full scroll-mt-0 overflow-hidden bg-[var(--atlas-bg)] px-4 pb-3 pt-3 text-[var(--atlas-ink)] sm:px-8 sm:pb-5 sm:pt-5 lg:h-auto lg:min-h-screen lg:px-12 lg:pb-24 lg:pt-16"
+      className="relative h-full min-h-0 w-full scroll-mt-0 overflow-hidden bg-[var(--atlas-bg)] px-4 pb-3 pt-3 text-[var(--atlas-ink)] sm:px-8 sm:pb-5 sm:pt-5 lg:h-auto lg:min-h-screen lg:px-12 lg:pb-16 lg:pt-16"
       aria-labelledby="atlas-title"
       aria-busy={status === 'loading'}
     >
-      <div className="relative mx-auto flex h-full min-h-0 w-full max-w-[1240px] flex-col lg:h-auto">
+      <div className="relative mx-auto flex h-full min-h-0 w-full max-w-[1280px] flex-col lg:h-auto">
         <header className="flex shrink-0 items-end justify-between gap-5 border-t border-[var(--atlas-rule)] pb-3 pt-3 sm:gap-8 sm:pb-5 sm:pt-5 lg:pb-9 lg:pt-7">
           <h2
             id="atlas-title"
@@ -92,7 +92,7 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
         <div
           data-slot="atlas-placeholder"
           data-state={status ?? 'idle'}
-          className="relative mx-auto min-h-0 w-full flex-1 overflow-hidden rounded-[20px] border border-[var(--atlas-rule)] bg-[var(--atlas-panel)] shadow-[0_32px_90px_-58px_var(--atlas-shadow)] sm:rounded-[28px] lg:h-[min(68vh,700px)] lg:min-h-[430px] lg:flex-none"
+          className="relative mx-auto min-h-0 w-full flex-1 overflow-hidden rounded-[20px] border border-[var(--atlas-rule)] bg-[var(--atlas-panel)] shadow-[0_32px_90px_-58px_var(--atlas-shadow)] sm:rounded-[28px] lg:h-[clamp(640px,82svh,880px)] lg:flex-none lg:rounded-[24px]"
         >
           <div
             aria-hidden="true"
@@ -103,10 +103,17 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
             className="pointer-events-none absolute inset-0 [background:radial-gradient(circle_at_50%_46%,var(--atlas-glow),transparent_54%)]"
           />
 
-          <div className="absolute inset-0 grid place-items-center">
+          {/* Same footprint as the finished atlas: the globe stage on the left,
+              the 352px country list on the right, the globe at its real size,
+              so nothing moves or grows when the globe takes over. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 right-0 hidden w-[352px] border-l border-[var(--atlas-rule)] lg:block"
+          />
+          <div className="absolute inset-0 grid place-items-center lg:right-[352px]">
             <div
               aria-hidden="true"
-              className="relative aspect-square w-[min(70vw,310px)] overflow-hidden rounded-full border border-[var(--atlas-rule)] opacity-55 shadow-[0_24px_80px_-36px_var(--atlas-shadow)] sm:w-[min(44vw,390px)]"
+              className="relative aspect-square w-[min(70vw,310px)] overflow-hidden rounded-full border border-[var(--atlas-rule)] opacity-55 shadow-[0_24px_80px_-36px_var(--atlas-shadow)] sm:w-[min(44vw,390px)] lg:h-[72%] lg:w-auto"
               style={{
                 backgroundImage: `url(${theme.globe.textures.compact})`,
                 backgroundPosition: 'center',
@@ -118,7 +125,7 @@ export function AtlasShell({ posts = [], status, onRetry }: AtlasShellProps) {
             </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center px-5 sm:bottom-7">
+          <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center px-5 sm:bottom-7 lg:right-[352px]">
             {status === 'error' ? (
               <div className="bg-[var(--atlas-card)]/90 rounded-full border border-[var(--atlas-rule)] px-5 py-3 text-center shadow-lg backdrop-blur-md">
                 <p className="text-sm font-medium">{t('loadError')}</p>

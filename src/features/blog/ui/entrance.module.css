@@ -1,0 +1,45 @@
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .preview {
+      view-timeline-name: --blog-preview;
+    }
+    .preview > article {
+      animation: rise linear both;
+      animation-timeline: --blog-preview;
+      animation-range: entry 6% entry 64%;
+    }
+
+    /* On the homepage, the cover draws as it scrolls into view. */
+    .preview [data-draw],
+    .preview [data-train] {
+      animation-timeline: --blog-preview;
+      animation-delay: 0s;
+      animation-duration: auto;
+    }
+    .preview [data-draw] {
+      animation-range: entry calc(40% + var(--i) * 18%) entry
+        calc(62% + var(--i) * 18%);
+    }
+    .preview [data-train] {
+      animation-range: entry 30% cover 55%;
+    }
+
+    /* Back from Memo, the homepage stays exactly as it was left. */
+    :global(html[data-memo-returned])
+      .preview
+      :is(article, [data-draw], [data-train]) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -8,9 +8,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
 import {
@@ -39,7 +41,6 @@ import {
   type HomeEntryCue,
   type HomeEntryReveal,
   STORY_PARALLAX_PRESETS,
-  STORY_PARALLAX_STOPS,
 } from './motion-tokens';
 
 type DepthPreset = keyof typeof DEPTH_ENTRY_PRESETS;
@@ -80,6 +81,8 @@ export function useHomeStoryMotion() {
   return context;
 }
 
+const subscribeToHydration = () => () => {};
+
 export function HomeMotionRoot({
   children,
   theme,
@@ -90,8 +93,16 @@ export function HomeMotionRoot({
   const reduceMotion = Boolean(useReducedMotion());
   const heroProgress = useMotionValue(0);
   const atlasProgress = useMotionValue(0);
-  const entryProgress = useMotionValue(reduceMotion ? 1 : 0);
-  const entryHasStarted = useRef(false);
+  // Only the initial HTML document gets the opening sequence. A client-side
+  // return should reveal the finished hero, with scroll motion still active.
+  const hydrating = useSyncExternalStore(
+    subscribeToHydration,
+    () => false,
+    () => true,
+  );
+  const [playIntro] = useState(hydrating);
+  const entryProgress = useMotionValue(reduceMotion || !playIntro ? 1 : 0);
+  const entryHasStarted = useRef(!playIntro);
   const [sceneReady, setSceneReady] = useState(false);
   const notifySceneReady = useCallback(() => setSceneReady(true), []);
 
@@ -174,8 +185,55 @@ export function ScrollDepthSection({
     target: sectionRef,
     offset,
   });
+  // On a page that opens already scrolled (returning from Memo, a restored
+  // reload) framer's tracker can report a stale 0 until the next scroll event,
+  // which would pull the section back into its entry pose. While settling,
+  // the spring is therefore pinned to the pose read off the layout.
+  // The sections themselves stay put as the page scrolls; their progress
+  // still drives the hero's layers and scene (heroProgress, atlasProgress).
   const progress = useSpring(scrollYProgress, HOME_MOTION_SPRING);
   const sharedProgress = variant === 'hero' ? heroProgress : atlasProgress;
+
+  // The same offsets as useScroll above, read straight off the layout.
+  const readLayout = useCallback(() => {
+    const section = sectionRef.current;
+    if (!section) return scrollYProgress.get();
+    const { top, height } = section.getBoundingClientRect();
+    const viewport = window.innerHeight;
+    const value =
+      variant === 'hero'
+        ? -top / height
+        : (viewport * 0.92 - top) / (viewport * 0.52);
+    return Math.min(1, Math.max(0, value));
+  }, [scrollYProgress, variant]);
+
+  // Until the visitor first scrolls or presses anything, every scroll change
+  // is a restore: the section shows its settled pose at once. After that the
+  // spring follows the scroll as before.
+  const settling = useRef(true);
+  useLayoutEffect(() => {
+    settling.current = true;
+    progress.jump(readLayout());
+    const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    const settle = () => {
+      settling.current = false;
+      inputs.forEach((type) => window.removeEventListener(type, settle));
+    };
+    inputs.forEach((type) =>
+      window.addEventListener(type, settle, { passive: true }),
+    );
+    // Have framer re-measure: no real scroll event may follow a restore.
+    const frame = requestAnimationFrame(() =>
+      window.dispatchEvent(new Event('scroll')),
+    );
+    return () => {
+      cancelAnimationFrame(frame);
+      settle();
+    };
+  }, [progress, readLayout]);
+  useMotionValueEvent(scrollYProgress, 'change', () => {
+    if (settling.current) progress.jump(readLayout());
+  });
 
   useMotionValueEvent(progress, 'change', (value) => {
     sharedProgress.set(value);
@@ -185,40 +243,6 @@ export function ScrollDepthSection({
     sharedProgress.set(progress.get());
   }, [progress, sharedProgress]);
 
-  const rotateX = useTransform(
-    progress,
-    variant === 'hero' ? [0, 0.42, 0.76, 1] : [0, 0.46, 1],
-    variant === 'hero' ? [0, 0, 4, 14] : [18, 8, 0],
-  );
-  const y = useTransform(
-    progress,
-    variant === 'hero' ? [0, 0.44, 0.78, 1] : [0, 0.48, 1],
-    variant === 'hero' ? [0, 0, 58, 176] : [148, 52, 0],
-  );
-  const z = useTransform(
-    progress,
-    variant === 'hero' ? [0, 0.44, 0.78, 1] : [0, 0.46, 1],
-    variant === 'hero' ? [0, 0, -88, -280] : [-260, -82, 0],
-  );
-  const scale = useTransform(
-    progress,
-    variant === 'hero' ? [0, 0.44, 0.8, 1] : [0, 0.5, 1],
-    variant === 'hero' ? [1, 1, 0.96, 0.89] : [0.9, 0.97, 1],
-  );
-  const opacity = useTransform(
-    progress,
-    variant === 'hero' ? [0, 0.48, 0.82, 1] : [0, 0.42, 1],
-    variant === 'hero' ? [1, 1, 0.86, 0.12] : [0.16, 0.72, 1],
-  );
-  const clipPath = useTransform(
-    progress,
-    [0, 0.52, 1],
-    [
-      'inset(10% 4% 12% 4% round 36px)',
-      'inset(3% 1.5% 4% 1.5% round 18px)',
-      'inset(0% 0% 0% 0% round 0px)',
-    ],
-  );
   const entryScale = useTransform(
     entryProgress,
     [0, 0.18, 0.52, 1],
@@ -242,25 +266,6 @@ export function ScrollDepthSection({
     'transform',
     'auto',
   );
-  // The rounded clip only matters while the atlas card is still unfolding;
-  // drop the mask once it is fully revealed so the globe renders unclipped.
-  const atlasClipPath = useTransform(() =>
-    progress.get() >= 0.995 ? 'none' : clipPath.get(),
-  );
-
-  const scrollStyle = reduceMotion
-    ? undefined
-    : {
-        rotateX,
-        y,
-        z,
-        scale,
-        opacity,
-        transformOrigin: variant === 'hero' ? '50% 100%' : '50% 0%',
-        willChange: 'transform, opacity',
-        ...(variant === 'atlas' ? { clipPath: atlasClipPath } : {}),
-      };
-
   return (
     <motion.div
       ref={sectionRef}
@@ -269,7 +274,6 @@ export function ScrollDepthSection({
           ? 'relative h-[100svh] min-h-[560px] [transform-style:preserve-3d] lg:h-auto lg:min-h-screen'
           : 'relative [transform-style:preserve-3d]'
       }
-      style={scrollStyle}
       data-depth-section={variant}
     >
       <motion.div
@@ -304,34 +308,15 @@ export interface StoryParallaxProps {
   style?: CSSProperties;
 }
 
+// The hero's layers used to drift apart in depth as the page scrolled. They
+// now stay put; `layer` is kept so the layout keeps its stacking intent.
 export function StoryParallax({
   children,
   as = 'div',
   className,
-  layer = 'middle',
   style,
 }: StoryParallaxProps) {
-  const { heroProgress, reduceMotion } = useHomeStoryMotion();
-  const preset = STORY_PARALLAX_PRESETS[layer];
-  const y = useTransform(heroProgress, STORY_PARALLAX_STOPS, preset.y);
-  const z = useTransform(heroProgress, STORY_PARALLAX_STOPS, preset.z);
-  const scale = useTransform(heroProgress, STORY_PARALLAX_STOPS, preset.scale);
-  const rotateX = useTransform(
-    heroProgress,
-    STORY_PARALLAX_STOPS,
-    preset.rotateX,
-  );
-  const parallaxStyle: MotionStyle | undefined = reduceMotion
-    ? style
-    : {
-        ...style,
-        rotateX,
-        scale,
-        y,
-        z,
-        transformStyle: 'preserve-3d',
-        willChange: 'transform',
-      };
+  const parallaxStyle: MotionStyle | undefined = style;
 
   if (as === 'span') {
     return (

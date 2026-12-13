@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 
 import { AtlasShell } from '@/features/atlas/ui/atlas-shell';
+import { BlogPreview } from '@/features/blog/ui/blog-preview';
 import { getCityPosts } from '@/features/collections/server/get-city-posts';
 import { SongStoreProvider } from '@/providers/song-store-provider';
 
@@ -27,6 +28,7 @@ export function Home({ intro, song }: { intro: string; song: SongDefinition }) {
             <AtlasContent />
           </Suspense>
         </ScrollDepthSection>
+        <BlogPreview song={song} />
       </HomeShell>
     </SongStoreProvider>
   );

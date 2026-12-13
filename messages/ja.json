@@ -16,6 +16,35 @@
     "greeting": "こんにちは、私は",
     "atlas": "アトラス"
   },
+  "Blog": {
+    "title": "ノート",
+    "description": "読み返したい科学の話やプログラミングの覚え書き。",
+    "home": "ホームに戻る",
+    "archive": "記事一覧",
+    "clearFilter": "「{tag}」の絞り込みを解除",
+    "read": "続きを読む",
+    "readingTime": "約{minutes}分で読めます",
+    "contents": "目次",
+    "top": "ページの先頭へ",
+    "day": "ライトモードに切り替え",
+    "night": "ダークモードに切り替え",
+    "copy": "コードをコピー",
+    "copied": "コピーしました",
+    "copyFailed": "手動でコピーしてください",
+    "addition": {
+      "heading": "加法の定義で計算する",
+      "order": "ゼロの位置",
+      "input": "入力",
+      "waiting": "右の n が未知なので、どちらの規則も選べません。rfl だけでは証明できません。",
+      "done": "両辺が定義によって同じ値になるので、rfl で証明できます。"
+    },
+    "tags": {
+      "ai-generated": "AI生成",
+      "explainer": "科学読み物",
+      "lean": "Lean",
+      "formalProof": "形式証明"
+    }
+  },
   "LanguageSwitcher": {
     "label": "言語",
     "switchTo": "{language}に切り替える",
@@ -102,5 +131,14 @@
     "photoAlt": "{city}の写真 {number}",
     "previousPhoto": "前の写真",
     "nextPhoto": "次の写真"
+  },
+  "Footer": {
+    "signOff": "見に来てくれてありがとう",
+    "contact": "連絡先",
+    "elsewhere": "ほかの場所",
+    "nowPlaying": "いま流れている曲",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "instagram": "Instagram"
   }
 }

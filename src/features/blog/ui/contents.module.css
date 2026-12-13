@@ -1,3 +1,17 @@
+/* On a short screen the desktop outline scrolls on its own, without a
+   visible scrollbar and never sideways. */
+@media (min-width: 1024px) {
+  .scroll {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .rail {
   padding-inline-start: 1rem;
   border-inline-start: 1px solid var(--rule);

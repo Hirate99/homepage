@@ -88,7 +88,7 @@ function List({
           <a
             href={`#${id}`}
             aria-current={id === active ? 'location' : undefined}
-            className="flex min-h-10 items-baseline gap-3 py-2 leading-6 transition-colors aria-[current]:font-semibold aria-[current]:text-[var(--link)] hover:text-[var(--link)]"
+            className="flex min-h-10 items-baseline gap-3 py-2 leading-6 transition-colors aria-[current]:text-[var(--link)] hover:text-[var(--link)]"
             onClick={(event) => {
               const details = event.currentTarget.closest('details');
               if (details) details.open = false;
@@ -97,7 +97,7 @@ function List({
             <span className="font-serif text-base lining-nums tabular-nums">
               {String(index + 1).padStart(2, '0')}
             </span>
-            <span>{title}</span>
+            <span className="min-w-0 break-words">{title}</span>
           </a>
         </li>
       ))}
@@ -112,7 +112,7 @@ export function Contents({ sections }: { sections: Section[] }) {
   return (
     <nav
       aria-label={t('contents')}
-      className="self-start text-sm lg:sticky lg:top-12 lg:max-h-[calc(100svh-6rem)] lg:overflow-auto"
+      className={`self-start text-sm lg:sticky lg:top-12 lg:max-h-[calc(100svh-6rem)] ${styles.scroll}`}
     >
       <div className="hidden lg:block">
         <p className="font-semibold">{t('contents')}</p>

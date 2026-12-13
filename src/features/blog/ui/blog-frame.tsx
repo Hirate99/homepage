@@ -92,7 +92,9 @@ export function BlogFrame({
               {t('home')}
             </MemoLink>
           )}
-          <div className="ml-auto flex gap-3">
+          {/* The page draws its own rule below the header, so the buttons show
+              their underline only on hover, like the links beside them. */}
+          <div className="ml-auto flex gap-3 [&_:is(a,button):hover]:border-[var(--hero-accent)] [&_:is(a,button)]:border-transparent">
             <MemoThemeLink
               className={heroActionClass}
               href={blogHref(night ? 'orange-day' : 'rain', { slug, tag })}
@@ -114,7 +116,7 @@ export function BlogFrame({
         {children}
       </main>
       <MemoCommit token={song.id} />
-      <MemoWarmHome song={song.id} />
+      <MemoWarmHome song={song.id} home={home} />
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function NotFound() {
           </span>{' '}
           2026
         </Link>
-        <p className="hidden text-[#5f706b] sm:block">Los Angeles · 34.05° N</p>
+        <p className="hidden text-[#5f706b] sm:block">Santa Clara · 37.35° N</p>
       </header>
 
       <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-4 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)] lg:gap-[clamp(2rem,6vw,8rem)] lg:px-12 lg:py-[clamp(3rem,7vh,6.5rem)]">

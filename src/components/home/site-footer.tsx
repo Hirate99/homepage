@@ -104,7 +104,7 @@ export function SiteFooter({
       <div className="mt-12 flex items-center justify-between gap-4 border-t border-[var(--rule)] pt-4 text-xs font-medium uppercase tracking-widest text-[var(--muted)] lg:mt-16">
         <span>
           Haonan Su / {year}
-          <span className="hidden sm:inline"> · Los Angeles · 34.05° N</span>
+          <span className="hidden sm:inline"> · Santa Clara · 37.35° N</span>
         </span>
         <a
           href="#top"

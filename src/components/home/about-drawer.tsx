@@ -138,7 +138,7 @@ export function AboutDrawer({ about }: { about: RenderedArticle }) {
               {about.content}
             </div>
             <footer className="mx-auto flex max-w-[1100px] items-center justify-between border-t border-[var(--rule)] pb-8 pt-4 text-xs font-medium uppercase tracking-widest text-[var(--muted)]">
-              <span>Haonan Su / Los Angeles</span>
+              <span>Haonan Su / Santa Clara</span>
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center gap-2 uppercase tracking-widest hover:text-[var(--link)]"

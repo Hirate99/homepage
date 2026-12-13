@@ -750,10 +750,10 @@ export function CountryMapStage({
 
         map.on('zoomstart', (event) => {
           isUserZoom = Boolean(event.originalEvent);
-          hasUserMovedMap ||= isUserZoom;
+          hasUserMovedMap = hasUserMovedMap || isUserZoom;
         });
         map.on('dragstart', (event) => {
-          hasUserMovedMap ||= Boolean(event.originalEvent);
+          hasUserMovedMap = hasUserMovedMap || Boolean(event.originalEvent);
         });
         map.on('zoomend', () => {
           if (map.getZoom() > worldExitZoomRef.current) {

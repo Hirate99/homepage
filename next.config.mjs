@@ -7,6 +7,10 @@ const withNextIntl = createNextIntlPlugin();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Memoizes components and hooks at build time, so re-renders skip
+  // unchanged subtrees without hand-written useMemo/useCallback.
+  reactCompiler: true,
+
   serverExternalPackages: ['@prisma/client', '.prisma/client'],
 
   images: {

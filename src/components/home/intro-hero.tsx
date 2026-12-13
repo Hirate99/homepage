@@ -61,7 +61,7 @@ export function IntroHero({ about }: { about: RenderedArticle }) {
                 HN / 2026
               </Link>
               <p className="ml-8 hidden text-xs uppercase tracking-[0.08em] text-[var(--hero-ink)] opacity-75 min-[860px]:block">
-                Los Angeles · 34.05° N
+                Santa Clara · 37.35° N
               </p>
               <TooltipProvider delayDuration={150}>
                 <nav

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { MemoNavigation } from '@/features/blog/ui/memo-navigation';
 import {
   getAlternateOpenGraphLocales,
   getLanguageAlternates,
@@ -134,7 +135,7 @@ export default async function LocaleLayout({
   ];
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script
           id="json-ld-data"
@@ -143,7 +144,10 @@ export default async function LocaleLayout({
         />
       </head>
       <body className={cn(inter.className, 'bg-white')}>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <MemoNavigation />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

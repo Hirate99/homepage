@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useEffect } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { Check, Languages } from 'lucide-react';
@@ -18,23 +18,15 @@ import { useSongStore } from '@/providers/song-store-provider';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 import { heroActionClass } from './hero-styles';
+import type { SongColors } from './songs/types';
 
 export function LanguageSwitcher() {
-  const locale = useLocale();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const song = useSongStore((state) => state.song);
-  const t = useTranslations('LanguageSwitcher');
   const href = getLocaleSwitchHref(pathname, searchParams, song.id);
   const shouldClearTransientSong =
     searchParams.get(TRANSIENT_LOCALE_SWITCH_PARAM) === '1';
-  const languageMenuStyle = {
-    '--language-bg': song.colors.background,
-    '--language-ink': song.colors.ink,
-    '--language-accent': song.colors.accent,
-    '--language-rule': song.colors.rule,
-    '--language-hover': `color-mix(in srgb, ${song.colors.accent} 18%, ${song.colors.background})`,
-  } as CSSProperties;
 
   useEffect(() => {
     if (!shouldClearTransientSong) {
@@ -48,8 +40,33 @@ export function LanguageSwitcher() {
     }
   }, [shouldClearTransientSong]);
 
+  return <LanguageMenu href={href} colors={song.colors} />;
+}
+
+export function LanguageMenu({
+  href,
+  colors,
+}: {
+  href: string;
+  colors: Pick<SongColors, 'background' | 'ink' | 'accent' | 'rule'>;
+}) {
+  const locale = useLocale();
+  const [hash, setHash] = useState('');
+  const t = useTranslations('LanguageSwitcher');
+  const languageMenuStyle = {
+    '--language-bg': colors.background,
+    '--language-ink': colors.ink,
+    '--language-accent': colors.accent,
+    '--language-rule': colors.rule,
+    '--language-hover': `color-mix(in srgb, ${colors.accent} 18%, ${colors.background})`,
+  } as CSSProperties;
+
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (open) setHash(window.location.hash);
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -74,7 +91,7 @@ export function LanguageSwitcher() {
             {locales.map((optionLocale) => (
               <LanguageOption
                 key={optionLocale}
-                href={href}
+                href={href + hash}
                 locale={optionLocale}
                 current={optionLocale === locale}
                 label={localeDetails[optionLocale].nativeName}
@@ -125,11 +142,6 @@ function LanguageOption({
         lang={locale}
         aria-current={current ? 'page' : undefined}
         aria-label={accessibleLabel}
-        onClick={(event) => {
-          if (window.location.hash) {
-            event.currentTarget.href += window.location.hash;
-          }
-        }}
       >
         <span className="w-4" aria-hidden="true">
           {current && <Check className="h-4 w-4" />}

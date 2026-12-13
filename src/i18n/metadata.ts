@@ -45,19 +45,19 @@ export const localeMetadata = {
   }
 >;
 
-export function getLocalizedUrl(locale: Locale) {
-  return `${siteUrl}${getLocalePath(locale)}`;
+export function getLocalizedUrl(locale: Locale, path = '') {
+  return `${siteUrl}${getLocalePath(locale)}${path}`;
 }
 
-export function getLanguageAlternates(absolute = false) {
+export function getLanguageAlternates(absolute = false, path = '') {
   const prefix = absolute ? siteUrl : '';
   const entries = locales.map(
-    (locale) => [locale, `${prefix}${getLocalePath(locale)}`] as const,
+    (locale) => [locale, `${prefix}${getLocalePath(locale)}${path}`] as const,
   );
 
   return {
     ...Object.fromEntries(entries),
-    'x-default': `${prefix}${getLocalePath(defaultLocale)}`,
+    'x-default': `${prefix}${getLocalePath(defaultLocale)}${path}`,
   } as Record<Locale | 'x-default', string>;
 }
 

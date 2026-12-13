@@ -4,9 +4,10 @@ import type { CSSProperties } from 'react';
 
 import Link from 'next/link';
 
-import { ArrowDown, FileText, Mail } from 'lucide-react';
+import { ArrowDown, BookOpen, FileText, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { MemoLink } from '@/features/blog/ui/memo-navigation';
 import { bodoni72OldstyleBook, notoSerif } from '@/fonts';
 import { cdn, cn } from '@/lib/utils';
 import { useSongStore } from '@/providers/song-store-provider';
@@ -21,6 +22,7 @@ import { RoleTicker } from './role-ticker';
 
 export function IntroHero({ intro }: { intro: string }) {
   const t = useTranslations('Hero');
+  const blog = useTranslations('Blog');
   const song = useSongStore((state) => state.song);
   const themeStyle = {
     '--hero-bg': song.colors.background,
@@ -56,14 +58,24 @@ export function IntroHero({ intro }: { intro: string }) {
               >
                 HN / 2026
               </Link>
-              <p className="ml-8 hidden text-xs uppercase tracking-[0.08em] text-[var(--hero-ink)] opacity-75 md:block">
+              <p className="ml-8 hidden text-xs uppercase tracking-[0.08em] text-[var(--hero-ink)] opacity-75 min-[860px]:block">
                 Los Angeles · 34.05° N
               </p>
               <TooltipProvider delayDuration={150}>
                 <nav
-                  className="ml-auto flex items-center gap-3 sm:gap-4"
+                  className="ml-auto flex items-center gap-1.5 whitespace-nowrap min-[360px]:gap-3 lg:gap-4"
                   aria-label={t('primaryNavigation')}
                 >
+                  <ActionTooltip label={blog('title')}>
+                    <MemoLink
+                      className={heroActionClass}
+                      href={`/blog?song=${song.id}`}
+                      aria-label={blog('title')}
+                    >
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      <span className="hidden sm:inline">{blog('title')}</span>
+                    </MemoLink>
+                  </ActionTooltip>
                   <ActionTooltip label={t('resume')}>
                     <Link
                       className={heroActionClass}
@@ -183,7 +195,7 @@ export function IntroHero({ intro }: { intro: string }) {
             <RoleTicker />
             <a
               href="#atlas"
-              className="pointer-events-auto mb-2 hidden items-center gap-2 border-b border-[var(--hero-rule)] pb-1 text-sm font-medium text-[var(--hero-ink)] transition-colors hover:border-[var(--hero-accent)] hover:text-[var(--hero-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hero-accent)] sm:flex"
+              className="pointer-events-auto mb-2 hidden shrink-0 items-center gap-2 border-b border-[var(--hero-rule)] pb-1 text-sm font-medium text-[var(--hero-ink)] transition-colors hover:border-[var(--hero-accent)] hover:text-[var(--hero-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hero-accent)] sm:flex"
             >
               {t('atlas')}
               <ArrowDown className="h-4 w-4" aria-hidden="true" />

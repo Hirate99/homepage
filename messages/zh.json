@@ -16,6 +16,35 @@
     "greeting": "你好，我是",
     "atlas": "图集"
   },
+  "Blog": {
+    "title": "札记",
+    "description": "收藏值得回看的科普文章和编程笔记。",
+    "home": "回到主页",
+    "archive": "全部文章",
+    "clearFilter": "清除「{tag}」筛选",
+    "read": "阅读全文",
+    "readingTime": "约 {minutes} 分钟",
+    "contents": "文章目录",
+    "top": "回到顶部",
+    "day": "切换到日间模式",
+    "night": "切换到夜间模式",
+    "copy": "复制代码",
+    "copied": "已复制",
+    "copyFailed": "请手动复制",
+    "addition": {
+      "heading": "按加法定义化简",
+      "order": "零的位置",
+      "input": "输入",
+      "waiting": "右边的 n 未知，无法选择计算规则。仅用 rfl 还不够。",
+      "done": "两边按定义化为同一个值，rfl 就够了。"
+    },
+    "tags": {
+      "ai-generated": "AI 生成",
+      "explainer": "科普",
+      "lean": "Lean",
+      "formalProof": "形式化证明"
+    }
+  },
   "LanguageSwitcher": {
     "label": "语言",
     "switchTo": "切换语言至 {language}",
@@ -102,5 +131,14 @@
     "photoAlt": "{city}照片 {number}",
     "previousPhoto": "上一张照片",
     "nextPhoto": "下一张照片"
+  },
+  "Footer": {
+    "signOff": "谢谢你来看看",
+    "contact": "联系",
+    "elsewhere": "在别处",
+    "nowPlaying": "正在播放",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "instagram": "Instagram"
   }
 }

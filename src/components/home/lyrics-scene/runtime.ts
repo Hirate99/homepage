@@ -1,6 +1,8 @@
 'use client';
 
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useLayoutEffect } from 'react';
+
+import { whenPageSettled } from '@/lib/page-transition';
 
 import type { MotionValue } from 'framer-motion';
 import {
@@ -38,6 +40,53 @@ export interface LyricsSceneRuntimeOptions {
   storyProgress: MotionValue<number>;
 }
 
+/*
+ * Leaving the homepage parks its scene instead of destroying it: the canvas is
+ * detached and paused, and the GPU resources stay. Coming back with the same
+ * song re-attaches it and draws at once, with nothing to rebuild. A parked
+ * scene is freed after a while, or when another song needs the slot.
+ */
+type Resume = (
+  container: HTMLDivElement,
+  entry: MotionValue<number>,
+  story: MotionValue<number>,
+  onReady: () => void,
+) => () => void;
+
+interface ParkedScene {
+  songId: string;
+  resume: Resume;
+  dispose: () => void;
+  timer: number;
+}
+
+const PARK_FOR = 10 * 60_000;
+let parked: ParkedScene | null = null;
+
+function park(scene: Omit<ParkedScene, 'timer'>) {
+  parked?.dispose();
+  window.clearTimeout(parked?.timer);
+  const entry: ParkedScene = {
+    ...scene,
+    timer: window.setTimeout(() => {
+      if (parked !== entry) return;
+      parked = null;
+      entry.dispose();
+    }, PARK_FOR),
+  };
+  parked = entry;
+}
+
+function unpark(songId: string) {
+  const scene = parked;
+  if (!scene) return null;
+  parked = null;
+  window.clearTimeout(scene.timer);
+  if (scene.songId === songId) return scene;
+  scene.dispose();
+  return null;
+}
+
 export function useLyricsSceneRuntime({
   containerRef,
   entryProgress,
@@ -46,10 +95,17 @@ export function useLyricsSceneRuntime({
   song,
   storyProgress,
 }: LyricsSceneRuntimeOptions) {
-  useEffect(() => {
+  // A layout effect, so a parked scene is back before the first paint (and
+  // before a page transition takes its snapshot of the new page).
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) {
       return;
+    }
+
+    const reused = unpark(song.id);
+    if (reused) {
+      return reused.resume(container, entryProgress, storyProgress, onReady);
     }
 
     let disposed = false;
@@ -72,9 +128,18 @@ export function useLyricsSceneRuntime({
           new Promise((resolve) => window.setTimeout(resolve, 1_000)),
         ]),
       ]);
+      // Theme and fonts load during a page transition; the WebGL work waits
+      // for it to finish, so the transition keeps a quiet main thread.
+      await whenPageSettled();
       if (disposed || !containerRef.current) {
         return;
       }
+      // What the scene is bound to right now; swapped when it is resumed.
+      const io = {
+        container: containerRef.current,
+        entry: entryProgress,
+        story: storyProgress,
+      };
       const lyricLayout = theme.createLayout(song, lyricCues);
       const { positions: mobileLyricPositions, order: mobileLyricOrder } =
         createMobileLayout(song, lyricCues);
@@ -114,7 +179,11 @@ export function useLyricsSceneRuntime({
       renderer.domElement.setAttribute('role', 'img');
       renderer.domElement.className =
         'absolute inset-0 h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--hero-accent)]';
-      containerRef.current.appendChild(renderer.domElement);
+      // The canvas fades in over the hero's own background once its first
+      // frame is drawn, rather than popping in (noticeable on a return home,
+      // where the opening sequence does not play).
+      renderer.domElement.style.opacity = '0';
+      renderer.domElement.style.transition = 'opacity 640ms ease-out';
 
       const lyricGroup = new Group();
       const airLyricGroup = new Group();
@@ -257,11 +326,7 @@ export function useLyricsSceneRuntime({
       let lastCameraFov = camera.fov;
 
       const hitTest = (event: PointerEvent) => {
-        if (!containerRef.current) {
-          return null;
-        }
-
-        const rect = containerRef.current.getBoundingClientRect();
+        const rect = io.container.getBoundingClientRect();
         pointerTarget.set(
           ((event.clientX - rect.left) / rect.width) * 2 - 1,
           -((event.clientY - rect.top) / rect.height) * 2 + 1,
@@ -312,12 +377,8 @@ export function useLyricsSceneRuntime({
       };
 
       const resize = () => {
-        if (!containerRef.current) {
-          return;
-        }
-
-        const width = containerRef.current.clientWidth;
-        const height = containerRef.current.clientHeight;
+        const width = io.container.clientWidth;
+        const height = io.container.clientHeight;
         const aspect = width / Math.max(height, 1);
 
         renderer.setSize(width, height, false);
@@ -412,11 +473,7 @@ export function useLyricsSceneRuntime({
       };
 
       const updatePointer = (event: PointerEvent) => {
-        if (!containerRef.current) {
-          return;
-        }
-
-        const rect = containerRef.current.getBoundingClientRect();
+        const rect = io.container.getBoundingClientRect();
         const isInside =
           event.clientX >= rect.left &&
           event.clientX <= rect.right &&
@@ -572,13 +629,11 @@ export function useLyricsSceneRuntime({
         frameId = 0;
         adaptPixelRatio(time);
         const reducedMotion = prefersReducedMotion.matches;
-        const story = getHomeStoryFrame(
-          reducedMotion ? 0 : storyProgress.get(),
-        );
+        const story = getHomeStoryFrame(reducedMotion ? 0 : io.story.get());
         const entranceElapsed = time - entranceStartedAt;
         const entryTimelineProgress = reducedMotion
           ? 1
-          : MathUtils.clamp(entryProgress.get(), 0, 1);
+          : MathUtils.clamp(io.entry.get(), 0, 1);
         const backdropEntrance = reducedMotion
           ? 1
           : MathUtils.smoothstep(entryTimelineProgress, 0.02, 0.5);
@@ -1118,65 +1173,52 @@ export function useLyricsSceneRuntime({
         }
       };
 
-      const visibilityObserver = new IntersectionObserver(([entry]) => {
-        sceneIsVisible = entry.isIntersecting;
-        syncAnimation();
-      });
-      visibilityObserver.observe(container);
-
       const handleVisibilityChange = () => {
         documentIsVisible = document.visibilityState === 'visible';
         syncAnimation();
       };
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-
-      const resizeObserver = new ResizeObserver(resize);
-      resizeObserver.observe(containerRef.current);
-      if (
+      const listensToPointer =
         theme.interaction.activation !== 'none' ||
-        environmentInteractions.length > 0
-      ) {
-        window.addEventListener('pointermove', updatePointer, {
-          passive: true,
+        environmentInteractions.length > 0;
+      let visibilityObserver: IntersectionObserver | null = null;
+      let resizeObserver: ResizeObserver | null = null;
+
+      const attach = (target: HTMLDivElement) => {
+        io.container = target;
+        target.appendChild(renderer.domElement);
+        visibilityObserver = new IntersectionObserver(([entry]) => {
+          sceneIsVisible = entry.isIntersecting;
+          syncAnimation();
         });
-        window.addEventListener('pointerdown', handlePointerDown);
-      }
-      if (environmentInteractions.length > 0) {
-        renderer.domElement.addEventListener('keydown', handleSceneKeyDown);
-      }
-      resize();
-      meshes.forEach((mesh, index) => {
-        if (prefersReducedMotion.matches) {
-          mesh.material.opacity = mesh.userData.baseOpacity;
-          return;
+        visibilityObserver.observe(target);
+        documentIsVisible = document.visibilityState === 'visible';
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(target);
+        if (listensToPointer) {
+          window.addEventListener('pointermove', updatePointer, {
+            passive: true,
+          });
+          window.addEventListener('pointerdown', handlePointerDown);
         }
-
-        mesh.position.x += (index % 2 === 0 ? -1 : 1) * theme.entrance.x;
-        if (mesh.userData.surface === 'air') {
-          mesh.position.y += theme.entrance.y;
-          mesh.position.z -= theme.entrance.z;
+        if (environmentInteractions.length > 0) {
+          renderer.domElement.addEventListener('keydown', handleSceneKeyDown);
         }
-        mesh.material.opacity = 0;
-      });
-      entranceStartedAt = performance.now();
-      hasStartedAnimation = true;
-      syncAnimation();
-      onReady();
+        resize();
+      };
 
-      cleanup = () => {
+      const detach = () => {
         if (frameId !== 0) {
           window.cancelAnimationFrame(frameId);
+          frameId = 0;
         }
-        visibilityObserver.disconnect();
+        visibilityObserver?.disconnect();
+        resizeObserver?.disconnect();
         document.removeEventListener(
           'visibilitychange',
           handleVisibilityChange,
         );
-        resizeObserver.disconnect();
-        if (
-          theme.interaction.activation !== 'none' ||
-          environmentInteractions.length > 0
-        ) {
+        if (listensToPointer) {
           window.removeEventListener('pointermove', updatePointer);
           window.removeEventListener('pointerdown', handlePointerDown);
         }
@@ -1187,6 +1229,11 @@ export function useLyricsSceneRuntime({
           );
         }
         setHoveredEnvironmentTarget(null);
+        renderer.domElement.remove();
+      };
+
+      const dispose = () => {
+        detach();
         meshes.forEach((mesh) => {
           mesh.geometry.dispose();
           mesh.material.map?.dispose();
@@ -1204,8 +1251,49 @@ export function useLyricsSceneRuntime({
         atmosphere.material.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
-        renderer.domElement.remove();
       };
+
+      const leave = () => {
+        detach();
+        park({ songId: song.id, resume, dispose });
+      };
+
+      const resume: Resume = (target, entry, story, ready) => {
+        io.entry = entry;
+        io.story = story;
+        renderer.domElement.style.transition = 'none';
+        renderer.domElement.style.opacity = '1';
+        attach(target);
+        // Draw now, so the very first frame already shows the scene.
+        sceneIsVisible = true;
+        animate(performance.now());
+        ready();
+        return leave;
+      };
+
+      attach(io.container);
+      meshes.forEach((mesh, index) => {
+        if (prefersReducedMotion.matches) {
+          mesh.material.opacity = mesh.userData.baseOpacity;
+          return;
+        }
+
+        mesh.position.x += (index % 2 === 0 ? -1 : 1) * theme.entrance.x;
+        if (mesh.userData.surface === 'air') {
+          mesh.position.y += theme.entrance.y;
+          mesh.position.z -= theme.entrance.z;
+        }
+        mesh.material.opacity = 0;
+      });
+      entranceStartedAt = performance.now();
+      hasStartedAnimation = true;
+      syncAnimation();
+      onReady();
+      requestAnimationFrame(() => {
+        renderer.domElement.style.opacity = '1';
+      });
+
+      cleanup = leave;
     };
 
     void initialize();

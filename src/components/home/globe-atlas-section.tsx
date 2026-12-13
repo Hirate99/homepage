@@ -2,6 +2,8 @@
 
 import { type ComponentType, useEffect, useState } from 'react';
 
+import { whenPageSettled } from '@/lib/page-transition';
+
 import type { CityPost } from '@/features/collections/model/city-post';
 import { useSongStore } from '@/providers/song-store-provider';
 
@@ -22,6 +24,9 @@ let atlasModulePromise: Promise<
   typeof import('@/features/atlas/ui/globe-atlas')
 > | null = null;
 const texturePreloadPromises = new Map<string, Promise<void>>();
+// Once loaded, a return to the homepage shows the globe straight away instead
+// of the placeholder.
+let loadedAtlas: ComponentType<GlobeAtlasSectionProps> | null = null;
 
 function loadAtlasModule() {
   atlasModulePromise ??= import('@/features/atlas/ui/globe-atlas').catch(
@@ -72,6 +77,19 @@ async function prepareAtlas(song: SongDefinition) {
   ]);
 
   return module;
+}
+
+/**
+ * Loads the globe (code, renderer and textures) ahead of time, e.g. while a
+ * Memo page is open, so that going back to the homepage shows the finished
+ * globe at once instead of its placeholder.
+ */
+export function warmAtlas(song: SongDefinition) {
+  void prepareAtlas(song)
+    .then((module) => {
+      loadedAtlas = module.GlobeAtlas;
+    })
+    .catch(() => undefined);
 }
 
 /**
@@ -141,7 +159,7 @@ export function GlobeAtlasSection({ posts }: GlobeAtlasSectionProps) {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [AtlasComponent, setAtlasComponent] =
-    useState<ComponentType<GlobeAtlasSectionProps> | null>(null);
+    useState<ComponentType<GlobeAtlasSectionProps> | null>(() => loadedAtlas);
 
   useEffect(() => {
     if (AtlasComponent || !shouldPrepare) {
@@ -151,8 +169,11 @@ export function GlobeAtlasSection({ posts }: GlobeAtlasSectionProps) {
     let cancelled = false;
     setStatus('loading');
 
-    void prepareAtlas(song)
+    // Arriving through a page transition: mount the globe once it has finished.
+    void whenPageSettled()
+      .then(() => prepareAtlas(song))
       .then((module) => {
+        loadedAtlas = module.GlobeAtlas;
         if (!cancelled) {
           setAtlasComponent(() => module.GlobeAtlas);
         }

@@ -6,6 +6,7 @@ A personal space for the music I love, the photographs I take, and the places I 
 
 - Song-driven landing scenes with `orange-day` and `rain` visual themes
 - Three.js lyrics environments and a lazily loaded interactive globe
+- Memo, a trilingual collection of Markdown articles with topic filters and chapter links
 - Photography collections with image, cover, ordering, and location metadata
 - Cover aspect-ratio selection, randomized collection ordering, and optional Upstash Redis caching
 - Private admin workspace for creating, editing, and deleting collections and images
@@ -19,6 +20,16 @@ Use the `song` query parameter to select a landing theme:
 ```
 
 When the parameter is missing or invalid, the server selects a theme at random.
+
+## Memo
+
+The home page features the latest entry after the atlas. Visit `/zh/blog`, `/en/blog` or `/ja/blog` to browse all posts. The archive and reader carry the song palette through the URL. A direct visit defaults to daylight.
+
+Add a post to [the index](src/features/blog/posts.ts) with a unique slug, publication date, reading time, category, topics and localized titles and summaries. For AI-generated articles, set `source` to `'ai-generated'`. Category, topic and source labels live under `Blog.tags` in each [message catalog](messages/).
+
+Put the corresponding `<slug>.zh.md`, `<slug>.en.md` and `<slug>.ja.md` files under [content](src/features/blog/content/). Start with the body text. Level-two headings generate the table of contents, so keep sections in the same order across languages.
+
+Run `bun test src/features/blog` to check the post index and translations.
 
 ## Tech Stack
 

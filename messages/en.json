@@ -16,6 +16,35 @@
     "greeting": "Hi, I'm",
     "atlas": "Atlas"
   },
+  "Blog": {
+    "title": "Memo",
+    "description": "A collection of science explainers and programming notes to revisit.",
+    "home": "Back home",
+    "archive": "All posts",
+    "clearFilter": "Clear filter for {tag}",
+    "read": "Read article",
+    "readingTime": "{minutes} min read",
+    "contents": "On this page",
+    "top": "Back to top",
+    "day": "Switch to light mode",
+    "night": "Switch to dark mode",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "copyFailed": "Select and copy manually",
+    "addition": {
+      "heading": "Reduce by definition",
+      "order": "Position of zero",
+      "input": "Input",
+      "waiting": "The right operand n is unknown. Neither rule applies yet, so rfl alone falls short.",
+      "done": "Both sides reduce to the same value. That is enough for rfl."
+    },
+    "tags": {
+      "ai-generated": "AI-generated",
+      "explainer": "Explainers",
+      "lean": "Lean",
+      "formalProof": "Formal proofs"
+    }
+  },
   "LanguageSwitcher": {
     "label": "Language",
     "switchTo": "Switch language to {language}",
@@ -102,5 +131,14 @@
     "photoAlt": "{city} photo {number}",
     "previousPhoto": "Previous photo",
     "nextPhoto": "Next photo"
+  },
+  "Footer": {
+    "signOff": "Thanks for stopping by",
+    "contact": "Contact",
+    "elsewhere": "Elsewhere",
+    "nowPlaying": "Now playing",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "instagram": "Instagram"
   }
 }

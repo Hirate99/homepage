@@ -26,8 +26,8 @@ import { holdPageTransition } from '@/lib/page-transition';
 type Motion = 'unfold' | 'fold' | 'morph' | 'theme';
 
 // next-intl's Link forwards this to next/link but does not declare it.
-// Hovering or touching a link loads the whole destination, so a transition
-// can start without waiting on the network.
+// Hovering or touching the day/night switch loads the whole destination, so
+// its transition can start without waiting on the network.
 const loadOnHover = { unstable_dynamicOnHover: true } as object;
 
 const HOME_SCROLL = 'memo:home-scroll';
@@ -313,8 +313,11 @@ export function MemoLink({ href, ...props }: MemoLinkProps) {
     <Link
       {...props}
       href={href}
-      prefetch={false}
-      {...loadOnHover}
+      // The whole destination, data included, once the link is on screen
+      // (production only). A page transition holds the screen until its
+      // destination commits and skips the animation when that takes too long;
+      // a first, uncached visit can spend 100–450ms on the server alone.
+      prefetch
       onNavigate={(event) => {
         const { motion, share } = plan(location.pathname, href);
         if (motion === 'unfold') rememberHome();

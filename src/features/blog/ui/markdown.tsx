@@ -7,6 +7,8 @@ import type { Section } from './contents';
 import { CopyCode } from './copy-code';
 import styles from './article.module.css';
 
+export type RenderedArticle = ReturnType<typeof renderArticle>;
+
 // Keep the Markdown parser on the server. Build the outline and heading IDs
 // in the same pass, so e.g. a heading inside a code example never becomes a link.
 export function renderArticle(source: string) {

@@ -12,6 +12,8 @@ import { bodoni72OldstyleBook, notoSerif } from '@/fonts';
 import { cdn, cn } from '@/lib/utils';
 import { useSongStore } from '@/providers/song-store-provider';
 import { TooltipProvider } from '../ui/tooltip';
+import type { RenderedArticle } from '@/features/blog/ui/markdown';
+
 import { AboutDrawer } from './about-drawer';
 import { ActionTooltip } from './action-tooltip';
 import { heroActionClass } from './hero-styles';
@@ -20,7 +22,7 @@ import { LanguageSwitcher } from './language-switcher';
 import { DepthEntrance, HeroEntryStage, StoryParallax } from './motion';
 import { RoleTicker } from './role-ticker';
 
-export function IntroHero({ intro }: { intro: string }) {
+export function IntroHero({ about }: { about: RenderedArticle }) {
   const t = useTranslations('Hero');
   const blog = useTranslations('Blog');
   const song = useSongStore((state) => state.song);
@@ -98,7 +100,7 @@ export function IntroHero({ intro }: { intro: string }) {
                     </Link>
                   </ActionTooltip>
                   <LanguageSwitcher />
-                  <AboutDrawer intro={intro} />
+                  <AboutDrawer about={about} />
                 </nav>
               </TooltipProvider>
             </DepthEntrance>

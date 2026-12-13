@@ -15,10 +15,25 @@ import styles from './contents.module.css';
 
 export type Section = { id: string; title: ReactNode };
 
+/** The element that scrolls `element`: a scrolling ancestor, or the page. */
+function scrollerOf(element: Element | null) {
+  for (let node = element?.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (
+      /(auto|scroll)/.test(overflowY) &&
+      node.scrollHeight > node.clientHeight
+    )
+      return node;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
 function useActiveSection(sections: Section[]) {
   const [active, setActive] = useState('');
   useEffect(() => {
     const headings = sections.map(({ id }) => document.getElementById(id));
+    // The page, or a panel such as the About drawer that scrolls on its own.
+    const scroller = scrollerOf(headings[0]);
     let frame = 0;
     function update() {
       frame = 0;
@@ -28,8 +43,8 @@ function useActiveSection(sections: Section[]) {
         if (heading) current = heading.id;
       }
       if (
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 1
+        scroller.scrollTop + scroller.clientHeight >=
+        scroller.scrollHeight - 1
       ) {
         current = sections.at(-1)?.id ?? '';
       }
@@ -40,11 +55,15 @@ function useActiveSection(sections: Section[]) {
       if (!frame) frame = requestAnimationFrame(update);
     }
     update();
-    window.addEventListener('scroll', schedule, { passive: true });
+    // Capturing on the document hears the page and any panel scrolling.
+    document.addEventListener('scroll', schedule, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener('resize', schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
+      document.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);
     };
   }, [sections]);
@@ -55,10 +74,12 @@ function List({
   sections,
   active,
   marker = false,
+  local = false,
 }: {
   sections: Section[];
   active: string;
   marker?: boolean;
+  local?: boolean;
 }) {
   const list = useRef<HTMLOListElement>(null);
   const [place, setPlace] = useState<CSSProperties>({ opacity: 0 });
@@ -92,6 +113,16 @@ function List({
             onClick={(event) => {
               const details = event.currentTarget.closest('details');
               if (details) details.open = false;
+              if (!local) return;
+              // Inside a panel: scroll to the section, leave the URL alone.
+              event.preventDefault();
+              const reduce = window.matchMedia(
+                '(prefers-reduced-motion: reduce)',
+              ).matches;
+              document.getElementById(id)?.scrollIntoView({
+                behavior: reduce ? 'auto' : 'smooth',
+                block: 'start',
+              });
             }}
           >
             <span className="font-serif text-base lining-nums tabular-nums">
@@ -105,7 +136,18 @@ function List({
   );
 }
 
-export function Contents({ sections }: { sections: Section[] }) {
+/**
+ * The outline of an article: a rail beside it on wide screens, a collapsible
+ * list above it otherwise. `local` keeps the links from changing the URL, for
+ * articles shown in a panel rather than as a page.
+ */
+export function Contents({
+  sections,
+  local = false,
+}: {
+  sections: Section[];
+  local?: boolean;
+}) {
   const t = useTranslations('Blog');
   const active = useActiveSection(sections);
   if (!sections.length) return null;
@@ -116,7 +158,7 @@ export function Contents({ sections }: { sections: Section[] }) {
     >
       <div className="hidden lg:block">
         <p className="font-semibold">{t('contents')}</p>
-        <List sections={sections} active={active} marker />
+        <List sections={sections} active={active} marker local={local} />
       </div>
       <details
         className={`group border-b border-[var(--rule)] pb-4 lg:hidden ${styles.details}`}
@@ -128,7 +170,7 @@ export function Contents({ sections }: { sections: Section[] }) {
             aria-hidden
           />
         </summary>
-        <List sections={sections} active={active} />
+        <List sections={sections} active={active} local={local} />
       </details>
     </nav>
   );

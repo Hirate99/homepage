@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -14,6 +14,9 @@ import {
   MemoThemeLink,
 } from './memo-navigation';
 import { MemoWarmHome } from './memo-warm-home';
+import { blogColors, blogPaper } from './colors';
+
+export { blogColors };
 
 const back =
   'inline-flex items-center gap-2 whitespace-nowrap py-3 hover:text-[var(--link)] max-[360px]:text-xs';
@@ -23,31 +26,6 @@ const iconIn =
 
 export function getBlogSong({ song }: BlogQuery) {
   return findSong(typeof song === 'string' ? song : null) ?? Songs[0];
-}
-
-// Posts sit on a lighter sheet by day, so long reading stays comfortable.
-function blogPaper(song: SongDefinition, reading: boolean) {
-  return reading && song.id === 'orange-day'
-    ? '#fbf5e8'
-    : song.colors.background;
-}
-
-export function blogColors(song: SongDefinition, reading = false) {
-  const { accent, ink, rule } = song.colors;
-  const paper = blogPaper(song, reading);
-  return {
-    '--hero-bg': paper,
-    '--hero-accent': accent,
-    '--hero-ink': ink,
-    '--hero-rule': rule,
-    '--paper': paper,
-    '--ink': ink,
-    '--rule': rule,
-    '--accent': accent,
-    '--link': song.id === 'rain' ? accent : '#a43c18',
-    '--muted': 'color-mix(in srgb, var(--ink) 75%, var(--paper))',
-    '--wash': 'color-mix(in srgb, var(--ink) 5%, var(--paper))',
-  } as CSSProperties;
 }
 
 export function BlogFrame({

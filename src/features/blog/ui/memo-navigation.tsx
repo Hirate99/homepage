@@ -136,7 +136,10 @@ function canAnimate() {
 }
 
 // Keep the old viewport in place until the destination has committed.
-// A slow navigation skips the animation rather than animating a stale frame.
+// The screen is frozen meanwhile, so a destination that is not ready soon
+// skips the animation: the old page stays live until the new one arrives.
+const COMMIT_WAIT = 350;
+
 function transition(motion: Motion, share: string, navigate?: () => void) {
   finishNavigation?.();
   const root = document.documentElement;
@@ -150,7 +153,7 @@ function transition(motion: Motion, share: string, navigate?: () => void) {
     const timer = window.setTimeout(() => {
       timedOut = true;
       resolve();
-    }, 700);
+    }, COMMIT_WAIT);
     finishNavigation = () => {
       window.clearTimeout(timer);
       resolve();

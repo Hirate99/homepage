@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { heroActionClass } from '@/components/home/hero-styles';
 import { PageCanvas } from '@/components/ui/page-canvas';
 import { LanguageMenu } from '@/components/home/language-switcher';
-import { findSong, Songs, type SongDefinition } from '@/components/home/songs';
-import { blogHref, type BlogQuery, type BlogTag } from '../posts';
+import { type SongDefinition } from '@/components/home/songs';
+import { blogHref, type BlogTag } from '../posts';
 import {
   MemoBackLink,
   MemoCommit,
@@ -23,10 +23,6 @@ const back =
 
 const iconIn =
   'size-4 motion-safe:animate-[memo-icon-in_420ms_cubic-bezier(0.2,0.85,0.18,1)]';
-
-export function getBlogSong({ song }: BlogQuery) {
-  return findSong(typeof song === 'string' ? song : null) ?? Songs[0];
-}
 
 export function BlogFrame({
   song,

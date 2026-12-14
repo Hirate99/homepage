@@ -118,6 +118,12 @@
  *   theme   day <-> night: the new palette spreads out from the switch
  * Whatever is on screen on both sides (data-memo-share) flies between them.
  */
+/* A link waiting for its destination's data before animating. */
+html[data-memo-pending],
+html[data-memo-pending] * {
+  cursor: progress;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-memo-share~='heading'] [data-memo-vt='heading'],
   html[data-memo-share~='post'] [data-memo-vt='cover'],

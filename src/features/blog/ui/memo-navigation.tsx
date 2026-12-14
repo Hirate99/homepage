@@ -4,6 +4,7 @@ import {
   type ComponentProps,
   type MouseEvent,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useState,
 } from 'react';
@@ -12,6 +13,11 @@ import { usePathname } from 'next/navigation';
 import { locales } from '@/i18n/locales';
 import { Link, useRouter } from '@/i18n/navigation';
 import { holdPageTransition } from '@/lib/page-transition';
+import {
+  FULL_PREFETCH,
+  isRouteReady,
+  whenRouteReady,
+} from '@/lib/route-readiness';
 
 /*
  * Transitions between the homepage, the Memo index and its posts. The motion
@@ -34,6 +40,18 @@ const HOME_SCROLL = 'memo:home-scroll';
 
 let finishNavigation: (() => void) | undefined;
 let restoreHome = false;
+// Bumped by every navigation, so a link still waiting for its data gives up
+// when the visitor has gone somewhere else in the meantime.
+let navigation = 0;
+
+/** Starts a navigation; the token tells whether it is still the latest. */
+function nextNavigation() {
+  navigation += 1;
+  delete document.documentElement.dataset.memoPending;
+  return navigation;
+}
+
+const isLatest = (token: number) => token === navigation;
 
 /** 0: homepage, 1: Memo index, 2: post. Works with or without a locale. */
 function depth(path: string) {
@@ -189,6 +207,7 @@ let replaying = false;
 
 function onPopState(event: PopStateEvent) {
   if (replaying) return;
+  nextNavigation();
   const from = currentPath;
   const to = location.pathname;
   if (from.split('/')[1] !== to.split('/')[1]) return;
@@ -309,29 +328,54 @@ type MemoLinkProps = ComponentProps<typeof Link> & { href: string };
 
 export function MemoLink({ href, ...props }: MemoLinkProps) {
   const router = useRouter();
+  // Load the whole destination, data included, as soon as the link mounts
+  // (production only). Next's own link prefetch waits for the browser to go
+  // idle, which on the busy homepage came 4–5s after load, and a server that
+  // has just woken up can take another second; started now, that is over by
+  // the time anyone reaches the link. Next deduplicates repeated requests.
+  useEffect(() => {
+    router.prefetch(href, FULL_PREFETCH);
+  }, [href, router]);
   return (
     <Link
       {...props}
       href={href}
-      // The whole destination, data included, once the link is on screen
-      // (production only). A page transition holds the screen until its
-      // destination commits and skips the animation when that takes too long;
-      // a first, uncached visit can spend 100–450ms on the server alone.
+      // Kept for links that stay mounted: it refreshes data gone stale.
       prefetch
       onNavigate={(event) => {
-        const { motion, share } = plan(location.pathname, href);
-        if (motion === 'unfold') rememberHome();
-        if (motion === 'fold') returnHome();
-        // Returning home scrolls itself (to the Memo section), not to the top.
-        const go = () => router.push(href, { scroll: motion !== 'fold' });
+        const root = document.documentElement;
+        const token = nextNavigation();
+        const begin = () => {
+          const { motion, share } = plan(location.pathname, href);
+          if (motion === 'unfold') rememberHome();
+          if (motion === 'fold') returnHome();
+          // Returning home scrolls itself (to the Memo section), not to the top.
+          const go = () => router.push(href, { scroll: motion !== 'fold' });
+          if (canAnimate()) transition(motion, share, go);
+          else go();
+        };
         if (!canAnimate()) {
-          if (motion !== 'fold') return;
+          if (depth(href) !== 0) return;
           event.preventDefault();
-          go();
+          begin();
           return;
         }
         event.preventDefault();
-        transition(motion, share, go);
+        // Prefetching is off in development, so there is nothing to wait for.
+        if (process.env.NODE_ENV === 'development' || isRouteReady(href)) {
+          begin();
+          return;
+        }
+        // The data is not here yet (an early click, a slow server): load it
+        // with the page still live, then animate, rather than freezing the
+        // screen and giving up on the animation.
+        root.dataset.memoPending = '';
+        router.prefetch(href, FULL_PREFETCH);
+        void whenRouteReady(href, 3_000).then(() => {
+          if (!isLatest(token)) return;
+          delete root.dataset.memoPending;
+          begin();
+        });
       }}
     />
   );

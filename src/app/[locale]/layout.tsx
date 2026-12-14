@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { OverlayScrollbar } from '@/components/ui/overlay-scrollbar';
 import { MemoNavigation } from '@/features/blog/ui/memo-navigation';
 import {
   getAlternateOpenGraphLocales,
@@ -147,6 +148,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <MemoNavigation />
           {children}
+          <OverlayScrollbar />
         </NextIntlClientProvider>
       </body>
     </html>

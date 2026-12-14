@@ -88,6 +88,7 @@ describe('mapCollectionToCityPost', () => {
       cover: 'https://example.com/landscape.webp',
       coverWidth: 1600,
       coverHeight: 900,
+      minImageAspectRatio: 800 / 1200,
       images: [
         'https://example.com/portrait.webp',
         'https://example.com/landscape.webp',
@@ -104,6 +105,22 @@ describe('mapCollectionToCityPost', () => {
         description: 'City of light.',
       },
     });
+  });
+
+  it('reserves the same frame across portrait and landscape covers', () => {
+    const collection = createCollection();
+    const portrait = mapCollectionToCityPost({
+      ...collection,
+      coverImageId: 1,
+    });
+    const landscape = mapCollectionToCityPost(collection);
+    assert.equal(portrait?.minImageAspectRatio, 2 / 3);
+    assert.equal(landscape?.minImageAspectRatio, portrait?.minImageAspectRatio);
+    collection.images[1].width = null;
+    assert.equal(
+      mapCollectionToCityPost(collection)?.minImageAspectRatio,
+      null,
+    );
   });
 
   it('omits incomplete location metadata and retains a stable fallback slug', () => {

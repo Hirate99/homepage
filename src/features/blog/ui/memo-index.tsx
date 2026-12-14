@@ -1,36 +1,34 @@
 import { X } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { blogLocale, blogMetadata } from '@/features/blog/metadata';
-import {
-  blogHref,
-  posts,
-  postTags,
-  tags,
-  type BlogQuery,
-} from '@/features/blog/posts';
-import { BlogFrame, getBlogSong } from '@/features/blog/ui/blog-frame';
-import { MemoFooter, MemoHeading } from '@/features/blog/ui/blog-preview';
-import { PostSummary } from '@/features/blog/ui/post-summary';
+import { findSong, Songs } from '@/components/home/songs';
+import type { Locale } from '@/i18n/locales';
 import { Link } from '@/i18n/navigation';
+import { blogLocale, blogMetadata } from '../metadata';
+import { blogHref, posts, postTags, type BlogTag } from '../posts';
+import { BlogFrame } from './blog-frame';
+import { MemoFooter, MemoHeading } from './blog-preview';
+import { PostSummary } from './post-summary';
 
-type Props = {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<BlogQuery>;
-};
+/** The params of the prerendered Memo index, `/[locale]/memo/[song]`. */
+export type MemoIndexParams = { locale: string; song: string };
 
-export async function generateMetadata({ params }: Props) {
-  const locale = blogLocale((await params).locale);
-  const t = await getTranslations({ locale, namespace: 'Blog' });
-  return blogMetadata(locale, t('title'), t('description'));
+export async function memoIndexMetadata({ locale }: MemoIndexParams) {
+  const t = await getTranslations({
+    locale: blogLocale(locale),
+    namespace: 'Blog',
+  });
+  return blogMetadata(blogLocale(locale), t('title'), t('description'));
 }
 
-export default async function BlogPage({ params, searchParams }: Props) {
-  const locale = blogLocale((await params).locale);
-  setRequestLocale(locale);
-  const query = await searchParams;
-  const song = getBlogSong(query);
-  const selected = tags.find((tag) => tag === query.tag);
+export async function MemoIndex({
+  locale,
+  song: songId,
+  tag: selected,
+}: MemoIndexParams & { tag?: BlogTag }) {
+  const lang: Locale = blogLocale(locale);
+  setRequestLocale(lang);
+  const song = findSong(songId) ?? Songs[0];
   const t = await getTranslations('Blog');
   const visible = selected
     ? posts.filter((post) => postTags(post).includes(selected))

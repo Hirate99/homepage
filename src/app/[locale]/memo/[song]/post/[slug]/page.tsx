@@ -3,8 +3,9 @@ import { ArrowLeft, ArrowUp } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { blogLocale, blogMetadata } from '@/features/blog/metadata';
-import { blogHref, posts, type BlogQuery } from '@/features/blog/posts';
-import { BlogFrame, getBlogSong } from '@/features/blog/ui/blog-frame';
+import { findSong, Songs } from '@/components/home/songs';
+import { blogHref, posts } from '@/features/blog/posts';
+import { BlogFrame } from '@/features/blog/ui/blog-frame';
 import { Contents } from '@/features/blog/ui/contents';
 import { renderArticle } from '@/features/blog/ui/markdown';
 import { PostMeta, PostTopics } from '@/features/blog/ui/post-summary';
@@ -12,16 +13,23 @@ import { ProofLandscape } from '@/features/blog/ui/proof-landscape';
 import { MemoLink } from '@/features/blog/ui/memo-navigation';
 import { memoShared } from '@/features/blog/ui/memo-shared';
 
+// Reached through /[locale]/blog/[slug]?song=…: the middleware rewrites the
+// public URL here, so every post and palette is prerendered.
 type Props = {
-  params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<BlogQuery>;
+  params: Promise<{ locale: string; song: string; slug: string }>;
 };
 
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
 async function resolvePost(params: Props['params']) {
-  const { locale, slug } = await params;
+  const { locale, song, slug } = await params;
   const post = posts.find((entry) => entry.slug === slug);
   if (!post) notFound();
-  return { locale: blogLocale(locale), post };
+  return { locale: blogLocale(locale), post, song: findSong(song) ?? Songs[0] };
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -30,15 +38,14 @@ export async function generateMetadata({ params }: Props) {
   return blogMetadata(locale, title, summary, post);
 }
 
-export default async function ArticlePage({ params, searchParams }: Props) {
-  const { locale, post } = await resolvePost(params);
+export default async function ArticlePage({ params }: Props) {
+  const { locale, post, song } = await resolvePost(params);
   setRequestLocale(locale);
   const { title } = post.copy[locale];
   const source = (
     await import(`@/features/blog/content/${post.slug}.${locale}.md`)
   ).default;
   const { sections, content } = renderArticle(source);
-  const song = getBlogSong(await searchParams);
   const t = await getTranslations('Blog');
   return (
     <BlogFrame song={song} slug={post.slug}>

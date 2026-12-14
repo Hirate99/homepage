@@ -50,8 +50,6 @@ export function postTags(post: Post) {
 
 export const tags = Array.from(new Set(posts.flatMap(postTags)));
 
-export type BlogQuery = { song?: string | string[]; tag?: string | string[] };
-
 export function blogHref(
   songId: string,
   options: { slug?: string; tag?: BlogTag } = {},

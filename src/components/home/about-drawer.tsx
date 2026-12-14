@@ -11,6 +11,7 @@ import { blogColors } from '@/features/blog/ui/colors';
 import type { RenderedArticle } from '@/features/blog/ui/markdown';
 import { cdn, cn } from '@/lib/utils';
 import { useSongStore } from '@/providers/song-store-provider';
+import { OverlayScrollbar } from '../ui/overlay-scrollbar';
 import {
   Drawer,
   DrawerClose,
@@ -91,7 +92,7 @@ export function AboutDrawer({ about }: { about: RenderedArticle }) {
         </DrawerClose>
         <div
           ref={scroller}
-          className="h-full w-full flex-grow select-text overflow-y-auto overscroll-contain px-5 sm:px-8 lg:px-12 [&_a:focus-visible]:outline-[var(--link)] [&_a]:outline-offset-4 [&_a]:transition-colors [&_a]:duration-150"
+          className="overlay-scroll-host h-full w-full flex-grow select-text overflow-y-auto overscroll-contain px-5 sm:px-8 lg:px-12 [&_a:focus-visible]:outline-[var(--link)] [&_a]:outline-offset-4 [&_a]:transition-colors [&_a]:duration-150"
         >
           <article className="mx-auto max-w-[1100px]">
             <header className="mx-auto flex max-w-[720px] flex-col gap-7 border-b border-[var(--rule)] pb-8 pt-10 lg:max-w-none lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:pb-14 lg:pt-16">
@@ -151,6 +152,7 @@ export function AboutDrawer({ about }: { about: RenderedArticle }) {
             </footer>
           </article>
         </div>
+        <OverlayScrollbar target={scroller} />
       </DrawerContent>
     </Drawer>
   );

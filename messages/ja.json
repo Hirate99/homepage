@@ -125,7 +125,10 @@
   "Gallery": {
     "openPost": "{city}の写真作品を開く",
     "coverAlt": "{city}のカバー写真",
-    "closeExpandedPost": "展開した写真作品を閉じる",
+    "expand": "写真を拡大",
+    "restore": "ギャラリーとサムネイルを表示",
+    "loadFailed": "写真を読み込めませんでした",
+    "retry": "再試行",
     "photoPost": "{city}の写真作品",
     "closePost": "写真作品を閉じる",
     "photoAlt": "{city}の写真 {number}",

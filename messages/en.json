@@ -125,7 +125,10 @@
   "Gallery": {
     "openPost": "Open photo post for {city}",
     "coverAlt": "{city} cover",
-    "closeExpandedPost": "Close expanded photo post",
+    "expand": "Expand photo",
+    "restore": "Show gallery and thumbnails",
+    "loadFailed": "Couldn’t load photo",
+    "retry": "Retry",
     "photoPost": "{city} photo post",
     "closePost": "Close photo post",
     "photoAlt": "{city} photo {number}",

@@ -233,6 +233,7 @@ function createLocationLabelElement({
   root.dataset.slot = 'atlas-map-label-anchor';
   root.dataset.occluded = 'false';
   root.dataset.state = 'idle';
+  root.style.zIndex = '10';
   root.className = 'pointer-events-none relative h-px w-px overflow-visible';
 
   element.type = 'button';
@@ -353,7 +354,10 @@ function createLocationLabelElement({
     updateConnectorAppearance();
   };
 
-  const setOccluded = (occluded: boolean) => {
+  // Preview a hidden label from its map point without moving its neighbors.
+  let hiddenByLayout = false;
+  const updateVisibility = () => {
+    const occluded = hiddenByLayout && element.dataset.state === 'idle';
     root.dataset.occluded = String(occluded);
     element.dataset.occluded = String(occluded);
     if (occluded) {
@@ -366,10 +370,18 @@ function createLocationLabelElement({
     updateConnectorAppearance();
   };
 
+  const setOccluded = (occluded: boolean) => {
+    hiddenByLayout = occluded;
+    updateVisibility();
+  };
+
   const setState = (state: 'active' | 'hover' | 'idle') => {
+    if (element.dataset.state === state) return;
     root.dataset.state = state;
     element.dataset.state = state;
-    updateConnectorAppearance();
+    root.style.zIndex =
+      state === 'hover' ? '30' : state === 'active' ? '20' : '10';
+    updateVisibility();
   };
 
   return {
@@ -474,6 +486,7 @@ export function CountryMapStage({
     let isCancelled = false;
     let resizeFrame = 0;
     let hoverClearTimer = 0;
+    let overLabel = false;
     let wheelFrame = 0;
     let pendingWheelZoom = 0;
     let wheelPoint: [number, number] | null = null;
@@ -778,17 +791,11 @@ export function CountryMapStage({
         >();
 
         const clearLocationLabels = () => {
+          overLabel = false;
           for (const { marker } of locationLabels.values()) {
             marker.remove();
           }
           locationLabels.clear();
-        };
-
-        const setLocationLabelOccluded = (
-          handle: ReturnType<typeof createLocationLabelElement>,
-          occluded: boolean,
-        ) => {
-          handle.setOccluded(occluded);
         };
 
         const positionLocationLabels = () => {
@@ -811,16 +818,11 @@ export function CountryMapStage({
             bottom: number;
           }> = [];
           const activeId = activeMarkerIdRef.current;
-          const hoveredId = hoveredMarkerIdRef.current;
+          // Moving a hovered button can fire pointerleave/enter repeatedly
+          // with the pointer at rest. Only selection affects placement.
           const orderedLabels = [...locationLabels.values()].sort((a, b) => {
             const priority = (node: LocationNode) =>
-              node.id === activeId
-                ? 3
-                : node.id === hoveredId
-                  ? 2
-                  : node.posts.length > 1
-                    ? 1
-                    : 0;
+              node.id === activeId ? 2 : node.posts.length > 1 ? 1 : 0;
             return priority(b.node) - priority(a.node);
           });
 
@@ -888,26 +890,19 @@ export function CountryMapStage({
             }
 
             if (!bestPlacement) {
-              setLocationLabelOccluded(handle, true);
+              handle.setOccluded(true);
               continue;
             }
 
-            const isPriorityLabel =
-              node.id === activeId || node.id === hoveredId;
             const shouldHide =
               (bestPlacement.overlaps > 0 || bestPlacement.outside > 0) &&
-              !isPriorityLabel;
-            setLocationLabelOccluded(handle, shouldHide);
-            if (shouldHide) {
-              continue;
-            }
-
+              node.id !== activeId;
+            handle.setOccluded(shouldHide);
             handle.setPlacement(
               bestPlacement.side,
               bestPlacement.verticalOffset,
             );
-            handle.root.style.zIndex = isPriorityLabel ? '20' : '10';
-            placedBoxes.push(bestPlacement.box);
+            if (!shouldHide) placedBoxes.push(bestPlacement.box);
           }
         };
 
@@ -936,10 +931,11 @@ export function CountryMapStage({
               node,
               postCountLabel: formatPostCountRef.current(node.posts.length),
               onPointerEnter: () => {
-                window.clearTimeout(hoverClearTimer);
+                overLabel = true;
                 setHoveredLocation(node.id);
               },
               onPointerLeave: () => {
+                overLabel = false;
                 window.clearTimeout(hoverClearTimer);
                 hoverClearTimer = window.setTimeout(
                   () => setHoveredLocation(null),
@@ -990,16 +986,18 @@ export function CountryMapStage({
 
           hoveredMarkerIdRef.current = id;
           hoverMarkerRef.current(id);
-          syncLocationLabels();
+          updateLocationLabelStates();
         };
 
         map.on('mouseenter', LOCATION_POINT_HIT_LAYER_ID, (event) => {
           map.getCanvas().style.cursor = 'pointer';
+          if (overLabel) return;
           const id = event.features?.[0]?.properties?.id;
           setHoveredLocation(typeof id === 'string' ? id : null);
         });
         map.on('mouseleave', LOCATION_POINT_HIT_LAYER_ID, () => {
           map.getCanvas().style.cursor = '';
+          if (overLabel) return;
           window.clearTimeout(hoverClearTimer);
           hoverClearTimer = window.setTimeout(
             () => setHoveredLocation(null),

@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import type { CardRect } from '@/components/home/images';
+import type { CardRect } from '@/components/home/photo-viewer';
 import type { CityPost } from '@/features/collections/model/city-post';
 import {
   COUNTRY_ENTRY_SCALE,
@@ -39,11 +39,11 @@ const ATLAS_CONTROL_CLASSNAME =
   'grid h-11 w-11 touch-manipulation place-items-center text-[var(--atlas-ink)] outline-none transition-colors hover:bg-[var(--atlas-accent)] hover:text-[var(--atlas-on-accent)] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[var(--atlas-accent)] focus-visible:ring-inset';
 
 let expandedPostModulePromise: Promise<
-  typeof import('@/components/home/images')
+  typeof import('@/components/home/photo-viewer')
 > | null = null;
 
 function loadExpandedPostModule() {
-  expandedPostModulePromise ??= import('@/components/home/images').catch(
+  expandedPostModulePromise ??= import('@/components/home/photo-viewer').catch(
     (error: unknown) => {
       expandedPostModulePromise = null;
       throw error;

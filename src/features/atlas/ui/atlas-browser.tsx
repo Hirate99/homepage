@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ArrowUpRight, LocateFixed, Search } from 'lucide-react';
 
+import { OverlayScrollbar } from '@/components/ui/overlay-scrollbar';
 import { clipCDNImage, cn } from '@/lib/utils';
 
 export interface AtlasBrowserItem {
@@ -85,7 +86,7 @@ export function AtlasBrowser({
   return (
     <aside
       data-slot="atlas-browser"
-      className="flex min-h-0 flex-col overflow-hidden rounded-[20px] border border-[var(--atlas-rule)] bg-[var(--atlas-panel)] [overflow-anchor:none] lg:rounded-none lg:border-y-0 lg:border-l lg:border-r-0"
+      className="relative flex min-h-0 flex-col overflow-hidden rounded-[20px] border border-[var(--atlas-rule)] bg-[var(--atlas-panel)] [overflow-anchor:none] lg:rounded-none lg:border-y-0 lg:border-l lg:border-r-0"
       aria-labelledby="atlas-browser-title"
     >
       <div className="shrink-0 border-b border-[var(--atlas-rule)] px-4 py-4 sm:px-5 lg:px-6 lg:py-5">
@@ -128,7 +129,7 @@ export function AtlasBrowser({
       {filteredItems.length > 0 ? (
         <ul
           ref={listRef}
-          className="min-h-0 flex-1 touch-pan-y divide-y divide-[var(--atlas-rule)] overflow-y-auto [scrollbar-color:var(--atlas-rule)_transparent] [scrollbar-width:thin] lg:block lg:space-y-px lg:divide-y-0 lg:overscroll-contain"
+          className="overlay-scroll-host min-h-0 flex-1 touch-pan-y divide-y divide-[var(--atlas-rule)] overflow-y-auto lg:block lg:space-y-px lg:divide-y-0 lg:overscroll-contain"
         >
           {filteredItems.map((item, index) => (
             <li
@@ -216,6 +217,10 @@ export function AtlasBrowser({
         <p className="grid min-h-48 flex-1 place-items-center px-6 text-center text-sm text-[var(--atlas-muted)]">
           {emptyLabel}
         </p>
+      )}
+
+      {filteredItems.length > 0 && (
+        <OverlayScrollbar key={filteredItems.length} target={listRef} />
       )}
 
       {hint && (

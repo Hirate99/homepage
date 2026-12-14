@@ -125,7 +125,10 @@
   "Gallery": {
     "openPost": "打开{city}摄影作品",
     "coverAlt": "{city}封面",
-    "closeExpandedPost": "关闭展开的摄影作品",
+    "expand": "放大查看",
+    "restore": "显示图集和缩略图",
+    "loadFailed": "照片加载失败",
+    "retry": "重试",
     "photoPost": "{city}摄影作品",
     "closePost": "关闭摄影作品",
     "photoAlt": "{city}照片 {number}",

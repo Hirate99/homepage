@@ -21,6 +21,7 @@ export interface CityPost {
   cover: string;
   coverWidth: number | null;
   coverHeight: number | null;
+  minImageAspectRatio: number | null;
   images: string[];
   imageCount: number;
   sortOrder: number;
@@ -143,6 +144,15 @@ export function mapCollectionToCityPost(
     return null;
   }
 
+  // Reserve space for the tallest frame in the series before any photo loads.
+  // Missing dimensions leave the full viewport available to the viewer.
+  const minImageAspectRatio = validImages.reduce<number | null>(
+    (min, { width, height }) =>
+      min !== null && isPositiveNumber(width) && isPositiveNumber(height)
+        ? Math.min(min, width / height)
+        : null,
+    Infinity,
+  );
   const location = buildLocationMetadata(collection);
 
   return {
@@ -153,6 +163,7 @@ export function mapCollectionToCityPost(
     cover: coverImage.src,
     coverWidth: coverImage.width,
     coverHeight: coverImage.height,
+    minImageAspectRatio,
     images: validImages.map(({ src }) => src),
     imageCount: validImages.length,
     sortOrder: location?.order ?? Number.MAX_SAFE_INTEGER,

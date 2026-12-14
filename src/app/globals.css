@@ -80,7 +80,6 @@
     height: -webkit-fill-available;
     position: relative;
     scroll-behavior: smooth;
-    scrollbar-gutter: stable;
   }
 
   body {
@@ -96,6 +95,84 @@
   /* If using React, set height on the root div as well */
   #root {
     height: -webkit-fill-available;
+  }
+}
+
+/* The indicator floats over the native scroll area and never reserves a gutter. */
+.overlay-scrollbar {
+  display: none;
+}
+
+@media (scripting: enabled) and (forced-colors: none) {
+  :root,
+  .overlay-scroll-host {
+    scrollbar-width: none;
+  }
+
+  :root::-webkit-scrollbar,
+  .overlay-scroll-host::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root {
+    --scroll-accent: #ae502d;
+  }
+
+  :root:has(#top[data-song='rain']) {
+    --scroll-accent: #77b5c0;
+  }
+
+  .overlay-scrollbar:not([hidden]) {
+    display: block;
+    position: absolute;
+    inset-inline-end: 0;
+    z-index: 4;
+    width: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 320ms ease-out;
+  }
+
+  .overlay-scrollbar.page-scrollbar:not([hidden]) {
+    position: fixed;
+    inset-block: 0;
+    z-index: 40;
+  }
+
+  .overlay-scrollbar span {
+    display: block;
+    height: 100%;
+    padding: 4px;
+  }
+
+  .overlay-scrollbar span::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background: var(--scroll-accent);
+    border-radius: 999px;
+    transition: transform 150ms ease;
+  }
+
+  .overlay-scrollbar[data-scrolling] {
+    opacity: 0.8;
+    transition-duration: 130ms;
+  }
+
+  @media (pointer: fine) {
+    .overlay-scrollbar:not([hidden]) {
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .overlay-scrollbar:is(:hover, :active) {
+      opacity: 1;
+      transition-duration: 130ms;
+    }
+
+    .overlay-scrollbar:is(:hover, :active) span::after {
+      transform: scaleX(1.5);
+    }
   }
 }
 

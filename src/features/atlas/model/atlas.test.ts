@@ -32,6 +32,7 @@ function createPost(
     cover: `https://example.com/${id}.webp`,
     coverWidth: 1600,
     coverHeight: 900,
+    minImageAspectRatio: 16 / 9,
     images: [`https://example.com/${id}.webp`],
     imageCount: 1,
     sortOrder,
